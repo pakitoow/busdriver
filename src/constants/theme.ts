@@ -1,3 +1,4 @@
+// --- BusDriver : guide de style ---
 export const colors = {
   marine: '#0F2A4A',
   ambre: '#FFB81C',
@@ -12,7 +13,7 @@ export const colors = {
 
 export const radius = { sm: 12, md: 16, lg: 24, xl: 28 };
 
-export const spacing = (n: number) => n * 8; // grille de 8 px
+export const spacing = (n: number) => n * 8;
 
 export const fonts = {
   medium: 'PlusJakartaSans_500Medium',

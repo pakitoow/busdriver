@@ -1,5 +1,5 @@
 import type { PropsWithChildren, ReactNode } from 'react';
-import { ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { colors, layout, spacing } from '@/constants/theme';
@@ -13,6 +13,9 @@ type ScreenProps = PropsWithChildren<{
   edges?: Edge[];
   background?: 'fond' | 'blanc' | 'marine';
   contentStyle?: ViewStyle;
+  /** Pull-to-refresh (scrollable screens only). */
+  onRefresh?: () => void;
+  refreshing?: boolean;
 }>;
 
 /** Base wrapper for every screen: background, safe area, 20 px side margins. */
@@ -23,13 +26,25 @@ export function Screen({
   edges = ['top', 'bottom'],
   background = 'fond',
   contentStyle,
+  onRefresh,
+  refreshing = false,
 }: ScreenProps) {
   return (
     <SafeAreaView edges={edges} style={[styles.root, { backgroundColor: colors[background] }]}>
       {scroll ? (
         <ScrollView
           contentContainerStyle={[styles.content, contentStyle]}
-          keyboardShouldPersistTaps="handled">
+          keyboardShouldPersistTaps="handled"
+          refreshControl={
+            onRefresh ? (
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                tintColor={colors.marine}
+                colors={[colors.marine]}
+              />
+            ) : undefined
+          }>
           {children}
         </ScrollView>
       ) : (

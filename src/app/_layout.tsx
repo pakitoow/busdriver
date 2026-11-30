@@ -60,6 +60,7 @@ function RootNavigator() {
 
       <Stack.Protected guard={isLoggedIn && locationPromptDone}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="service/[id]" />
         <Stack.Screen name="vehicle-check" />
         <Stack.Screen name="service-summary" options={{ gestureEnabled: false }} />
         <Stack.Screen name="incident-report" options={{ presentation: 'modal' }} />

@@ -13,6 +13,9 @@ export const colors = {
   texteSecondaire: '#5B6B82',
   bordure: '#E1E6ED',
   marineFond: '#E8EEF6',
+  /** Secondary text and separators on marine backgrounds (Service du jour, Profil). */
+  marineTexte: '#B7C4D6',
+  marineSurface: '#1C3A5E',
   succes: '#1E7A4C',
   succesFond: '#E3F4EA',
   alerte: '#8A5A00',

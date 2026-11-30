@@ -25,7 +25,11 @@ module.exports = defineConfig([
     },
   },
   {
-    files: ['src/components/ui/text.tsx'],
+    files: [
+      'src/components/ui/text.tsx',
+      'src/components/ui/app-text.tsx',
+      'src/features/trajet/components/map/city-layer.tsx',
+    ],
     rules: { 'no-restricted-imports': 'off' },
   },
 ]);

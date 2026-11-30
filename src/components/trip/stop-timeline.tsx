@@ -4,7 +4,12 @@ import { Card, Icon, Pill, Text } from '@/components/ui';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import type { Service, Stop } from '@/types/models';
 import { formatDuration, formatTime, minutesBetween } from '@/utils/format';
-import type { TripProgress } from '@/utils/trip';
+
+/** Live progress of the next stop (optional). */
+type TripProgress = {
+  minutesToNext: number | null;
+  punctuality: { kind: 'on_time' } | { kind: 'late'; minutes: number };
+};
 
 const DOT = 18;
 

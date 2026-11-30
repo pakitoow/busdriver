@@ -8,8 +8,11 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { colors } from '@/constants/theme';
+import { TripProvider } from '@/features/trajet/trip-context';
 import { SessionProvider, useSession } from '@/providers/session-provider';
 
 SplashScreen.preventAutoHideAsync();
@@ -24,10 +27,14 @@ export default function RootLayout() {
   if (!fontsLoaded && !fontError) return null;
 
   return (
-    <SessionProvider>
-      <StatusBar style="dark" />
-      <RootNavigator />
-    </SessionProvider>
+    <GestureHandlerRootView style={styles.root}>
+      <SessionProvider>
+        <TripProvider>
+          <StatusBar style="dark" />
+          <RootNavigator />
+        </TripProvider>
+      </SessionProvider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -35,7 +42,7 @@ export default function RootLayout() {
  * Navigation map (see README "Écrans"):
  *   logged out → login
  *   logged in  → location-permission (once) → (tabs)
- *   full-screen flows without tab bar: vehicle-check, service-summary, incident-report
+ *   full-screen flows without tab bar: vehicle-check, fin-service, incident-report
  */
 function RootNavigator() {
   const { driver, isRestoring, locationPromptDone } = useSession();
@@ -62,9 +69,14 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="service/[id]" />
         <Stack.Screen name="vehicle-check" />
-        <Stack.Screen name="service-summary" options={{ gestureEnabled: false }} />
+        <Stack.Screen
+          name="fin-service"
+          options={{ animation: 'slide_from_bottom', gestureEnabled: false }}
+        />
         <Stack.Screen name="incident-report" options={{ presentation: 'modal' }} />
       </Stack.Protected>
     </Stack>
   );
 }
+
+const styles = StyleSheet.create({ root: { flex: 1 } });

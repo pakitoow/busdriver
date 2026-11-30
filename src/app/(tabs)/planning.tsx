@@ -1,27 +1,112 @@
-import { RoundIconButton, Screen, ScreenHeader, TodoPlaceholder } from '@/components/ui';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-/** Maquette page 5 — Planning. */
+import { PlanningServiceCard } from '@/components/services/planning-service-card';
+import { WeekStrip } from '@/components/services/week-strip';
+import {
+  EmptyView,
+  ErrorView,
+  LoadingView,
+  RoundIconButton,
+  Screen,
+  ScreenHeader,
+  Text,
+} from '@/components/ui';
+import { spacing } from '@/constants/theme';
+import { useApi } from '@/hooks/use-api';
+import * as api from '@/services/api';
+import {
+  addDays,
+  formatDuration,
+  formatLongDate,
+  formatWeekRange,
+  fromDayKey,
+  minutesBetween,
+  startOfWeek,
+  toDayKey,
+} from '@/utils/format';
+
+/** Maquette page 5 — Planning de la semaine. */
 export default function PlanningScreen() {
+  const [selected, setSelected] = useState(() => toDayKey(new Date()));
+  const monday = startOfWeek(fromDayKey(selected));
+  const from = toDayKey(monday);
+  const to = toDayKey(addDays(monday, 6));
+
+  const { data, error, loading, refreshing, reload } = useApi(`week:${from}`, () =>
+    api.getServices(from, to)
+  );
+
+  const busyDays = new Set(data?.map((s) => toDayKey(new Date(s.departureAt))));
+  const dayServices = data?.filter((s) => toDayKey(new Date(s.departureAt)) === selected) ?? [];
+  const drivingMinutes = dayServices.reduce(
+    (sum, s) => sum + minutesBetween(s.departureAt, s.arrivalAt),
+    0
+  );
+
+  /** Previous/next week: keep the same weekday. */
+  const shiftWeek = (weeks: number) =>
+    setSelected(toDayKey(addDays(fromDayKey(selected), weeks * 7)));
+
   return (
-    <Screen edges={['top']}>
+    <Screen edges={['top']} onRefresh={reload} refreshing={refreshing}>
       <ScreenHeader
         title="Planning"
-        subtitle="Semaine du 2 au 8 novembre"
+        subtitle={formatWeekRange(monday)}
         right={
-          <>
-            <RoundIconButton icon="chevron-left" accessibilityLabel="Semaine précédente" />
-            <RoundIconButton icon="chevron-right" accessibilityLabel="Semaine suivante" />
-          </>
+          <View style={styles.arrows}>
+            <RoundIconButton
+              icon="chevron-left"
+              accessibilityLabel="Semaine précédente"
+              onPress={() => shiftWeek(-1)}
+            />
+            <RoundIconButton
+              icon="chevron-right"
+              accessibilityLabel="Semaine suivante"
+              onPress={() => shiftWeek(1)}
+            />
+          </View>
         }
       />
-      <TodoPlaceholder
-        mockupPage={5}
-        notes={[
-          'Sélecteur de jours Lun → Dim (point = jour travaillé)',
-          'Résumé "3 services · 2 h 30 de conduite"',
-          'Cartes de service (LineBadge + horaires + trajet + bus)',
-        ]}
-      />
+
+      <WeekStrip monday={monday} selected={selected} busyDays={busyDays} onSelect={setSelected} />
+
+      {loading && <LoadingView />}
+      {!data && error && <ErrorView message={error} onRetry={reload} />}
+
+      {data && (
+        <View style={styles.day}>
+          <View>
+            <Text variant="cardTitle">{formatLongDate(fromDayKey(selected))}</Text>
+            {dayServices.length > 0 && (
+              <Text color="texteSecondaire">
+                {dayServices.length} service{dayServices.length > 1 ? 's' : ''} ·{' '}
+                {formatDuration(drivingMinutes)} de conduite
+              </Text>
+            )}
+          </View>
+
+          {dayServices.length === 0 ? (
+            <EmptyView icon="coffee" title="Repos" message="Aucun service prévu ce jour-là." />
+          ) : (
+            dayServices.map((service) => (
+              <PlanningServiceCard
+                key={service.id}
+                service={service}
+                onPress={() =>
+                  router.push({ pathname: '/service/[id]', params: { id: service.id } })
+                }
+              />
+            ))
+          )}
+        </View>
+      )}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  arrows: { flexDirection: 'row', gap: spacing(1) },
+  day: { gap: spacing(1.5) },
+});

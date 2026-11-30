@@ -21,10 +21,6 @@ export default function RootLayout() {
     PlusJakartaSans_800ExtraBold,
   });
 
-  useEffect(() => {
-    if (fontsLoaded || fontError) SplashScreen.hideAsync();
-  }, [fontsLoaded, fontError]);
-
   if (!fontsLoaded && !fontError) return null;
 
   return (
@@ -42,8 +38,15 @@ export default function RootLayout() {
  *   full-screen flows without tab bar: vehicle-check, service-summary, incident-report
  */
 function RootNavigator() {
-  const { driver, locationPromptDone } = useSession();
+  const { driver, isRestoring, locationPromptDone } = useSession();
   const isLoggedIn = !!driver;
+
+  // Keep the splash screen until the saved session is restored (no login flash).
+  useEffect(() => {
+    if (!isRestoring) SplashScreen.hideAsync();
+  }, [isRestoring]);
+
+  if (isRestoring) return null;
 
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.fond } }}>
@@ -57,6 +60,7 @@ function RootNavigator() {
 
       <Stack.Protected guard={isLoggedIn && locationPromptDone}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="service/[id]" />
         <Stack.Screen name="vehicle-check" />
         <Stack.Screen name="service-summary" options={{ gestureEnabled: false }} />
         <Stack.Screen name="incident-report" options={{ presentation: 'modal' }} />

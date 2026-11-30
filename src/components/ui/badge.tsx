@@ -55,7 +55,8 @@ export function LineBadge({
 
 const styles = StyleSheet.create({
   pill: {
-    alignSelf: 'flex-start',
+    // Pills always sit in rows (cards, lists): keep them vertically centred.
+    alignSelf: 'center',
     paddingHorizontal: spacing(1.5),
     paddingVertical: spacing(0.5),
     borderRadius: radius.full,

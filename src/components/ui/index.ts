@@ -1,9 +1,13 @@
+export { Avatar } from './avatar';
 export { LineBadge, Pill } from './badge';
 export { Button } from './button';
 export { Card } from './card';
 export { Icon, type IconName } from './icon';
+export { ProgressBar } from './progress-bar';
 export { Screen } from './screen';
 export { RoundIconButton, ScreenHeader } from './screen-header';
+export { SegmentedControl } from './segmented-control';
+export { EmptyView, ErrorView, LoadingView } from './state-view';
 export { Text, type TextProps } from './text';
 export { TextField } from './text-field';
 export { TodoPlaceholder } from './todo-placeholder';

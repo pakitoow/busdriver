@@ -2,8 +2,19 @@ import { Tabs } from 'expo-router';
 
 import { TabBar } from '@/components/navigation/tab-bar';
 import { Icon } from '@/components/ui';
+import { UnreadProvider, useUnread } from '@/providers/unread-provider';
 
 export default function TabsLayout() {
+  return (
+    <UnreadProvider>
+      <TabsNavigator />
+    </UnreadProvider>
+  );
+}
+
+function TabsNavigator() {
+  const unread = useUnread();
+
   return (
     <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
       <Tabs.Screen
@@ -31,10 +42,11 @@ export default function TabsLayout() {
         name="messages"
         options={{
           title: 'Messages',
-          // TODO(messages): replace with the real unread count
-          tabBarBadge: 2,
+          tabBarBadge: unread.count > 0 ? unread.count : undefined,
           tabBarIcon: ({ color }) => <Icon name="message-square" color={color} />,
         }}
+        // Opening the conversation reads the depot messages.
+        listeners={{ focus: () => void unread.markAllRead() }}
       />
       <Tabs.Screen
         name="profil"

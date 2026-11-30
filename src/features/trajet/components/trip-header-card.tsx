@@ -1,13 +1,5 @@
-import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, {
-  Easing,
-  FlipInEasyX,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { AppText } from '@/components/ui/app-text';
 import { shadows } from '@/components/ui/shadows';
@@ -22,7 +14,7 @@ type TripHeaderCardProps = {
 
 export function TripHeaderCard({ elapsedMin, gpsLive }: TripHeaderCardProps) {
   return (
-    <Animated.View entering={FlipInEasyX.delay(200).duration(700)} style={[styles.card, shadows.md]}>
+    <Animated.View entering={FadeIn.duration(250)} style={[styles.card, shadows.md]}>
       <View style={[styles.lineBadge, shadows.amber]}>
         <AppText variant="title" style={styles.lineNumber}>
           {LINE.number}
@@ -34,7 +26,7 @@ export function TripHeaderCard({ elapsedMin, gpsLive }: TripHeaderCardProps) {
           Vers {LINE.destination}
         </AppText>
         <View style={styles.statusRow}>
-          <LiveDot active={gpsLive} />
+          <View style={[styles.dot, !gpsLive && { backgroundColor: colors.texteSecondaire }]} />
           <AppText variant="label" color={colors.succes}>
             En service · {gpsLive ? 'GPS actif' : 'GPS en pause'}
           </AppText>
@@ -48,24 +40,6 @@ export function TripHeaderCard({ elapsedMin, gpsLive }: TripHeaderCardProps) {
         </AppText>
       </View>
     </Animated.View>
-  );
-}
-
-/** Pastille verte qui « émet » : signale que la position est partagée en direct. */
-function LiveDot({ active }: { active: boolean }) {
-  const pulse = useSharedValue(0);
-  useEffect(() => {
-    pulse.value = withRepeat(withTiming(1, { duration: 1400, easing: Easing.out(Easing.quad) }), -1);
-  }, [pulse]);
-  const ring = useAnimatedStyle(() => ({
-    opacity: active ? 0.6 * (1 - pulse.value) : 0,
-    transform: [{ scale: 1 + pulse.value * 1.8 }],
-  }));
-  return (
-    <View style={styles.dotWrap}>
-      <Animated.View style={[styles.dot, styles.dotRing, ring]} />
-      <View style={[styles.dot, !active && { backgroundColor: colors.texteSecondaire }]} />
-    </View>
   );
 }
 
@@ -91,13 +65,10 @@ const styles = StyleSheet.create({
   middle: { flex: 1, gap: 2 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   right: { alignItems: 'flex-end' },
-  dotWrap: { width: 8, height: 8 },
   dot: {
-    position: 'absolute',
     width: 8,
     height: 8,
     borderRadius: 4,
     backgroundColor: colors.succes,
   },
-  dotRing: { backgroundColor: colors.succes },
 });

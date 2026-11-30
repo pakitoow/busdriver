@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeInLeft, FadeInRight, FadeInUp, FadeOutUp } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui/app-text';
@@ -23,6 +23,7 @@ export function TrajetScreen() {
 
   const [tilted, setTiltedState] = useState(false);
   const [sheetHeight, setSheetHeight] = useState(320);
+  const [sheetExpanded, setSheetExpanded] = useState(false);
   const [topHeight, setTopHeight] = useState(150);
   const [reportOpen, setReportOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -55,7 +56,7 @@ export function TrajetScreen() {
         <TripHeaderCard elapsedMin={trip.elapsedMin} gpsLive={trip.phase !== 'ended'} />
 
         {trip.phase !== 'ended' ? (
-          <Animated.View entering={FadeInLeft.delay(500).springify()} style={styles.endWrap}>
+          <Animated.View entering={FadeIn.duration(250)} style={styles.endWrap}>
             <Pressable3D style={[styles.endButton, shadows.md]} haptic="medium" onPress={goToSummary}>
               <View style={styles.endSquare} />
               <AppText variant="label" color={colors.danger}>
@@ -66,19 +67,22 @@ export function TrajetScreen() {
         ) : null}
       </View>
 
-      <Animated.View
-        entering={FadeInRight.delay(650).springify()}
-        style={[styles.controls, { bottom: sheetHeight + spacing(2) }]}>
-        <MapButton
-          label={tilted ? '2D' : '3D'}
-          active={tilted}
-          onPress={() => {
-            setTiltedState(!tilted);
-            setTilted(!tilted);
-          }}
-        />
-        <MapButton icon onPress={recenter} />
-      </Animated.View>
+      {!sheetExpanded ? (
+        <Animated.View
+          entering={FadeIn.duration(200)}
+          exiting={FadeOut.duration(150)}
+          style={[styles.controls, { bottom: sheetHeight + spacing(2) }]}>
+          <MapButton
+            label={tilted ? '2D' : '3D'}
+            active={tilted}
+            onPress={() => {
+              setTiltedState(!tilted);
+              setTilted(!tilted);
+            }}
+          />
+          <MapButton icon onPress={recenter} />
+        </Animated.View>
+      ) : null}
 
       <NextStopSheet
         phase={trip.phase}
@@ -87,7 +91,10 @@ export function TrajetScreen() {
         etaMin={trip.etaMin}
         distanceToNextM={trip.distanceToNextM}
         delayMin={trip.delayMin}
-        onLayout={(e) => setSheetHeight(e.nativeEvent.layout.height)}
+        servedCount={trip.servedCount}
+        reports={trip.reports}
+        onCollapsedHeight={setSheetHeight}
+        onExpandedChange={setSheetExpanded}
         onReport={() => setReportOpen(true)}
         onServe={trip.serveStop}
         onShowItinerary={() => router.push('/trajet/itineraire')}
@@ -96,8 +103,8 @@ export function TrajetScreen() {
 
       {toast ? (
         <Animated.View
-          entering={FadeInUp.springify()}
-          exiting={FadeOutUp}
+          entering={FadeIn.duration(200)}
+          exiting={FadeOut.duration(200)}
           style={[styles.toast, shadows.lg, { top: insets.top + spacing(1.5) }]}>
           <View style={styles.toastIcon}>
             <Icon name="check" size={16} color={colors.blanc} bold />
@@ -149,7 +156,8 @@ function MapButton({
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.fond },
+  // `overflow: hidden` : la partie repliée du panneau ne doit pas déborder sur la barre d'onglets.
+  container: { flex: 1, backgroundColor: colors.fond, overflow: 'hidden' },
   flex: { flex: 1 },
   top: {
     position: 'absolute',

@@ -1,20 +1,12 @@
-import { memo, useEffect } from 'react';
+import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-  type SharedValue,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 import { colors } from '@/constants/theme';
 
 import { LAST_STOP_INDEX } from '../../data/line-7';
 import {
   LEG_LENGTH,
-  pointAtDistance,
   pointAtProgress,
   ROUTE_SEGMENTS,
   STOP_POINTS,
@@ -45,7 +37,6 @@ export function RouteLayer({ progress }: { progress: SharedValue<number> }) {
       {ROUTE_SEGMENTS.map((s, i) => (
         <TraveledSegment key={i} segment={s} progress={progress} />
       ))}
-      <FlowPulse progress={progress} />
     </>
   );
 }
@@ -89,25 +80,6 @@ function TraveledSegment({ segment: s, progress }: { segment: RouteSegment; prog
   return <Animated.View style={[styles.abs, styles.traveled, style]} />;
 }
 
-/** Impulsion lumineuse qui file du bus vers le prochain arrêt : indique le sens de marche. */
-function FlowPulse({ progress }: { progress: SharedValue<number> }) {
-  const t = useSharedValue(0);
-  useEffect(() => {
-    t.value = withRepeat(withTiming(1, { duration: 1800, easing: Easing.inOut(Easing.cubic) }), -1);
-  }, [t]);
-
-  const style = useAnimatedStyle(() => {
-    const from = progress.value * LEG_LENGTH;
-    const to = Math.min(Math.floor(progress.value + 0.999), LAST_STOP_INDEX) * LEG_LENGTH;
-    const p = pointAtDistance(from + (to - from) * t.value);
-    return {
-      opacity: to - from < 4 ? 0 : Math.sin(Math.PI * t.value),
-      transform: [{ translateX: p.x - 4 }, { translateY: p.y - 4 }],
-    };
-  });
-  return <Animated.View style={[styles.abs, styles.pulse, style]} />;
-}
-
 /** Points d'arrêt : desservis (gris), à venir (blanc cerclé marine), terminus (anneau). */
 export function StopDots({ nextStopIndex }: { nextStopIndex: number }) {
   return STOP_POINTS.map((p, i) => {
@@ -131,45 +103,25 @@ export function StopDots({ nextStopIndex }: { nextStopIndex: number }) {
   });
 }
 
-/** Prochain arrêt au sol : pastille ambre + onde pulsée. */
+/** Prochain arrêt au sol : pastille ambre. */
 export function NextStopGround({ index }: { index: number }) {
-  const pulse = useSharedValue(0);
-  useEffect(() => {
-    pulse.value = withRepeat(withTiming(1, { duration: 1600, easing: Easing.out(Easing.quad) }), -1);
-  }, [pulse]);
-  const ring = useAnimatedStyle(() => ({
-    opacity: 0.55 * (1 - pulse.value),
-    transform: [{ scale: 0.6 + pulse.value * 1.6 }],
-  }));
-
   const p = STOP_POINTS[Math.min(index, LAST_STOP_INDEX)];
   return (
     <View style={[styles.abs, { left: p.x - 30, top: p.y - 30 }, styles.groundBox]}>
-      <Animated.View style={[styles.nextRing, ring]} />
       <View style={styles.nextDot} />
     </View>
   );
 }
 
-/** Halo du bus au sol + ondes « partage GPS ». */
+/** Halo du bus au sol. */
 export function BusGround({ progress }: { progress: SharedValue<number> }) {
-  const wave = useSharedValue(0);
-  useEffect(() => {
-    wave.value = withRepeat(withTiming(1, { duration: 2200, easing: Easing.out(Easing.cubic) }), -1);
-  }, [wave]);
-
   const position = useAnimatedStyle(() => {
     const p = pointAtProgress(progress.value);
     return { transform: [{ translateX: p.x - 40 }, { translateY: p.y - 40 }] };
   });
-  const waveStyle = useAnimatedStyle(() => ({
-    opacity: 0.5 * (1 - wave.value),
-    transform: [{ scale: 0.3 + wave.value * 1.1 }],
-  }));
 
   return (
     <Animated.View style={[styles.abs, styles.busGround, position]}>
-      <Animated.View style={[styles.wave, waveStyle]} />
       <View style={styles.halo} />
       <View style={styles.contact} />
     </Animated.View>
@@ -183,13 +135,6 @@ const styles = StyleSheet.create({
     boxShadow: `0px 2px 6px ${colors.marine}26`,
   },
   traveled: { backgroundColor: TRAVELED, borderRadius: LINE / 2 },
-  pulse: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.ambre,
-    boxShadow: `0px 0px 8px ${colors.ambre}`,
-  },
   stop: {
     backgroundColor: colors.blanc,
     borderColor: colors.marine,
@@ -199,13 +144,6 @@ const styles = StyleSheet.create({
     height: 60,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  nextRing: {
-    position: 'absolute',
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.ambre,
   },
   nextDot: {
     width: 22,
@@ -220,15 +158,6 @@ const styles = StyleSheet.create({
     height: 80,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  wave: {
-    position: 'absolute',
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    borderWidth: 2,
-    borderColor: colors.ambre,
-    backgroundColor: `${colors.ambre}22`,
   },
   halo: {
     position: 'absolute',

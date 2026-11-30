@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -11,7 +11,6 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withDelay,
-  withSpring,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
@@ -28,7 +27,7 @@ import { BusGround, NextStopGround, RouteLayer, StopDots } from './route-layer';
 const PERSPECTIVE = 900;
 const MAX_TILT = 48;
 const ZOOM = 1.05;
-const RECENTER_SPRING = { damping: 18, stiffness: 120 };
+const CAMERA_TIMING = { duration: 300, easing: Easing.out(Easing.quad) };
 
 export type MapCamera = {
   panX: SharedValue<number>;
@@ -46,21 +45,17 @@ export function useMapCamera(): {
   const panX = useSharedValue(0);
   const panY = useSharedValue(0);
   const tilt = useSharedValue(0);
-  const intro = useSharedValue(0);
-
-  useEffect(() => {
-    // Arrivée « caméra » : on part d'une vue inclinée et lointaine.
-    intro.value = withDelay(150, withTiming(1, { duration: 1400, easing: Easing.out(Easing.cubic) }));
-  }, [intro]);
+  // Pas d'animation d'arrivée : la caméra démarre directement en position.
+  const intro = useSharedValue(1);
 
   return {
     camera: { panX, panY, tilt, intro },
     recenter: () => {
-      panX.value = withSpring(0, RECENTER_SPRING);
-      panY.value = withSpring(0, RECENTER_SPRING);
+      panX.value = withTiming(0, CAMERA_TIMING);
+      panY.value = withTiming(0, CAMERA_TIMING);
     },
     setTilted: (tilted) => {
-      tilt.value = withSpring(tilted ? 1 : 0, { damping: 20, stiffness: 90 });
+      tilt.value = withTiming(tilted ? 1 : 0, CAMERA_TIMING);
     },
   };
 }
@@ -109,8 +104,8 @@ export function LiveMap({ progress, camera, nextStopIndex, bottomInset, topInset
     })
     .onEnd(() => {
       // Retour automatique sur le bus après quelques secondes.
-      panX.set(withDelay(5000, withSpring(0, RECENTER_SPRING)));
-      panY.set(withDelay(5000, withSpring(0, RECENTER_SPRING)));
+      panX.set(withDelay(5000, withTiming(0, CAMERA_TIMING)));
+      panY.set(withDelay(5000, withTiming(0, CAMERA_TIMING)));
     });
 
   const planeStyle = useAnimatedStyle(() => {

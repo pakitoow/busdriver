@@ -1,22 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, {
-  Easing,
-  FadeInDown,
-  FlipInEasyX,
-  interpolate,
-  scrollTo,
-  useAnimatedRef,
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withTiming,
-  Extrapolation,
-  type SharedValue,
-} from 'react-native-reanimated';
+import Animated, { FadeIn, scrollTo, useAnimatedRef } from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -36,14 +21,9 @@ export function ItineraireScreen() {
   const trip = useTrip();
   const insets = useSafeAreaInsets();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
-  const scrollY = useSharedValue(0);
   const { height: windowHeight } = useWindowDimensions();
 
   const current = trip.phase === 'done' ? LAST_STOP_INDEX + 1 : trip.nextStopIndex;
-
-  const onScroll = useAnimatedScrollHandler((e) => {
-    scrollY.value = e.contentOffset.y;
-  });
 
   // Amène l'arrêt en cours au milieu de l'écran s'il est trop bas (n'agit pas sinon).
   useEffect(() => {
@@ -53,7 +33,7 @@ export function ItineraireScreen() {
       scheduleOnUI(() => {
         scrollTo(scrollRef, 0, target, true);
       });
-    }, 700);
+    }, 300);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -62,11 +42,9 @@ export function ItineraireScreen() {
     <View style={styles.container}>
       <Animated.ScrollView
         ref={scrollRef}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing(2) }]}>
-        <Animated.View entering={FadeInDown.springify().damping(16)} style={styles.header}>
+        <Animated.View entering={FadeIn.duration(250)} style={styles.header}>
           <Pressable3D
             style={[styles.back, shadows.sm]}
             onPress={() => (router.canGoBack() ? router.back() : router.replace('/trajet'))}
@@ -81,18 +59,15 @@ export function ItineraireScreen() {
           </View>
         </Animated.View>
 
-        <View style={styles.chips}>
-          {[`${STOPS.length} arrêts`, `${SCHEDULED_DURATION_MIN} min`, `Bus n° ${LINE.busNumber}`].map((label, i) => (
-            <Animated.View
-              key={label}
-              entering={FadeInDown.delay(120 + i * 70).springify()}
-              style={styles.chip}>
+        <Animated.View entering={FadeIn.duration(250)} style={styles.chips}>
+          {[`${STOPS.length} arrêts`, `${SCHEDULED_DURATION_MIN} min`, `Bus n° ${LINE.busNumber}`].map((label) => (
+            <View key={label} style={styles.chip}>
               <AppText variant="label">{label}</AppText>
-            </Animated.View>
+            </View>
           ))}
-        </View>
+        </Animated.View>
 
-        <Animated.View entering={FlipInEasyX.delay(200).duration(650)} style={[styles.card, shadows.sm]}>
+        <Animated.View entering={FadeIn.duration(250)} style={[styles.card, shadows.sm]}>
           {STOPS.map((stop, i) => (
             <StopRow
               key={stop.id}
@@ -101,7 +76,6 @@ export function ItineraireScreen() {
               current={current}
               phase={trip.phase}
               etaMin={trip.etaMin}
-              scrollY={scrollY}
             />
           ))}
         </Animated.View>
@@ -116,34 +90,20 @@ type StopRowProps = {
   current: number;
   phase: TripPhase;
   etaMin: number;
-  scrollY: SharedValue<number>;
 };
 
-function StopRow({ stop, index, current, phase, etaMin, scrollY }: StopRowProps) {
+function StopRow({ stop, index, current, phase, etaMin }: StopRowProps) {
   const served = index < current;
   const isCurrent = index === current;
   const isLast = index === LAST_STOP_INDEX;
   const isFirst = index === 0;
 
-  // Effet « cylindre » : les lignes basculent en arrière en sortant par le haut.
-  const tiltStyle = useAnimatedStyle(() => {
-    const y = LIST_TOP + index * ROW_HEIGHT - scrollY.value;
-    return {
-      opacity: interpolate(y, [-ROW_HEIGHT * 1.5, 40], [0, 1], Extrapolation.CLAMP),
-      transform: [
-        { perspective: 500 },
-        { rotateX: `${interpolate(y, [-ROW_HEIGHT * 1.5, 40], [70, 0], Extrapolation.CLAMP)}deg` },
-        { scale: interpolate(y, [-ROW_HEIGHT * 1.5, 40], [0.9, 1], Extrapolation.CLAMP) },
-      ],
-    };
-  });
-
   const lineAbove = isFirst ? 'transparent' : index <= current ? colors.marine : colors.bordure;
   const lineBelow = isLast ? 'transparent' : index < current ? colors.marine : colors.bordure;
 
   return (
-    <Animated.View entering={FadeInDown.delay(260 + index * 40).springify().damping(15)}>
-      <Animated.View style={[styles.row, isCurrent && styles.rowCurrent, tiltStyle]}>
+    <View>
+      <View style={[styles.row, isCurrent && styles.rowCurrent]}>
         <AppText
           variant="label"
           color={isCurrent ? colors.marine : colors.texteSecondaire}
@@ -181,26 +141,12 @@ function StopRow({ stop, index, current, phase, etaMin, scrollY }: StopRowProps)
             Terminus
           </AppText>
         ) : null}
-      </Animated.View>
-    </Animated.View>
+      </View>
+    </View>
   );
 }
 
 function Node({ served, isCurrent, isLast }: { served: boolean; isCurrent: boolean; isLast: boolean }) {
-  const pulse = useSharedValue(0);
-  useEffect(() => {
-    if (isCurrent) {
-      pulse.value = withDelay(
-        600,
-        withRepeat(withTiming(1, { duration: 1500, easing: Easing.out(Easing.quad) }), -1),
-      );
-    }
-  }, [isCurrent, pulse]);
-  const ring = useAnimatedStyle(() => ({
-    opacity: 0.6 * (1 - pulse.value),
-    transform: [{ scale: 1 + pulse.value * 1.2 }],
-  }));
-
   if (served) {
     return (
       <View style={[styles.node, styles.nodeServed]}>
@@ -211,7 +157,6 @@ function Node({ served, isCurrent, isLast }: { served: boolean; isCurrent: boole
   if (isCurrent) {
     return (
       <View style={styles.nodeWrap}>
-        <Animated.View style={[styles.node, styles.nodeRing, ring]} />
         <View style={[styles.node, styles.nodeCurrent]} />
       </View>
     );
@@ -282,7 +227,6 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: colors.marine,
   },
-  nodeRing: { position: 'absolute', backgroundColor: colors.ambre },
   nodeLast: { backgroundColor: colors.blanc, borderWidth: 3.5, borderColor: colors.marine },
   nodeFuture: {
     width: 8,

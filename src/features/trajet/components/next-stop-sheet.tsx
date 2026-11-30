@@ -1,27 +1,18 @@
-import { useEffect } from 'react';
-import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import Animated, {
-  Easing,
-  FadeIn,
-  FlipInEasyX,
-  SlideInDown,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-  type SharedValue,
-} from 'react-native-reanimated';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 import { AppText } from '@/components/ui/app-text';
 import { Icon } from '@/components/ui/icon';
 import { Pressable3D } from '@/components/ui/pressable-3d';
 import { shadows } from '@/components/ui/shadows';
-import { colors, radius, spacing } from '@/constants/theme';
+import { SwipeSheet } from '@/components/ui/swipe-sheet';
+import { colors, fonts, radius, spacing } from '@/constants/theme';
 
-import { LAST_STOP_INDEX, STOPS } from '../data/line-7';
+import { LAST_STOP_INDEX, LINE, STOPS } from '../data/line-7';
 import type { TripPhase } from '../trip-context';
-import { formatDistance } from '../utils/format';
+import { formatClock, formatDistance } from '../utils/format';
+
+const UPCOMING_COUNT = 4;
 
 type NextStopSheetProps = {
   phase: TripPhase;
@@ -30,13 +21,24 @@ type NextStopSheetProps = {
   etaMin: number;
   distanceToNextM: number;
   delayMin: number;
-  onLayout?: (e: LayoutChangeEvent) => void;
+  servedCount: number;
+  reports: number;
+  /** Hauteur visible du panneau replié (pour centrer la carte et placer les boutons). */
+  onCollapsedHeight?: (height: number) => void;
+  /** `true` quand le panneau est déplié. */
+  onExpandedChange?: (expanded: boolean) => void;
   onReport: () => void;
   onServe: () => void;
   onShowItinerary: () => void;
   onFinish: () => void;
 };
 
+/**
+ * Panneau toujours présent sur l'écran Trajet :
+ * - replié : seulement le prochain arrêt, pour laisser voir toute la carte ;
+ * - déplié (glisser vers le haut) : progression, actions (Signaler, Arrêt desservi,
+ *   Récapitulatif…), détails du service et arrêts suivants.
+ */
 export function NextStopSheet({
   phase,
   nextStopIndex,
@@ -44,7 +46,10 @@ export function NextStopSheet({
   etaMin,
   distanceToNextM,
   delayMin,
-  onLayout,
+  servedCount,
+  reports,
+  onCollapsedHeight,
+  onExpandedChange,
   onReport,
   onServe,
   onShowItinerary,
@@ -69,64 +74,121 @@ export function NextStopSheet({
         ? 'Tous les voyageurs sont descendus ?'
         : `dans ${Math.max(1, Math.ceil(etaMin))} min · ${formatDistance(distanceToNextM)}`;
 
+  const delay = Math.round(delayMin);
+  const upcoming = finished ? [] : STOPS.slice(nextStopIndex + 1, nextStopIndex + 1 + UPCOMING_COUNT);
+
   return (
-    <Animated.View
-      entering={SlideInDown.delay(250).springify().damping(18)}
-      onLayout={onLayout}
-      style={[styles.sheet, shadows.lg]}>
-      <View style={styles.handle} />
+    <SwipeSheet
+      onPeekHeight={onCollapsedHeight}
+      onExpandedChange={onExpandedChange}
+      peek={
+        <View style={styles.peek}>
+          <View style={styles.rowBetween}>
+            <AppText variant="overline" color={colors.texteSecondaire}>
+              {caption}
+            </AppText>
+            <DelayPill delayMin={delayMin} />
+          </View>
 
-      <View style={styles.rowBetween}>
-        <AppText variant="overline" color={colors.texteSecondaire}>
-          {caption}
-        </AppText>
-        <DelayPill delayMin={delayMin} />
-      </View>
+          <Animated.View key={stop.id} entering={FadeIn.duration(200)}>
+            <AppText variant="display" numberOfLines={1}>
+              {stop.name}
+            </AppText>
+          </Animated.View>
 
-      <Animated.View key={stop.id} entering={FlipInEasyX.duration(550)}>
-        <AppText variant="display" numberOfLines={1}>
-          {stop.name}
-        </AppText>
-      </Animated.View>
-
-      <View style={styles.metaRow}>
-        <Icon name="clock" size={16} color={colors.texteSecondaire} />
-        <AppText color={colors.texteSecondaire}>{meta}</AppText>
-      </View>
-
-      <View style={styles.progressBlock}>
-        <View style={styles.rowBetween}>
-          <AppText variant="caption" color={colors.texteSecondaire}>
-            Arrêt {Math.min(nextStopIndex + 1, STOPS.length)} sur {STOPS.length}
-          </AppText>
-          <Pressable onPress={onShowItinerary} hitSlop={10} style={styles.link}>
-            <AppText variant="label">Voir l’itinéraire</AppText>
-            <Icon name="chevronRight" size={14} color={colors.marine} bold />
-          </Pressable>
+          <View style={styles.metaRow}>
+            <Icon name="clock" size={16} color={colors.texteSecondaire} />
+            <AppText color={colors.texteSecondaire}>{meta}</AppText>
+          </View>
         </View>
-        <ProgressBar progress={progress} />
-      </View>
+      }>
 
-      <View style={styles.actions}>
-        <Pressable3D containerStyle={styles.flexOne} style={[styles.button, styles.secondary]} onPress={onReport}>
-          <Icon name="warning" size={18} color={colors.marine} />
-          <AppText variant="bodyBold">Signaler</AppText>
-        </Pressable3D>
+      {/* --- Visible une fois le panneau déplié (glisser vers le haut) --- */}
+      <View style={styles.expanded}>
+        <View style={styles.progressBlock}>
+          <View style={styles.rowBetween}>
+            <AppText variant="caption" color={colors.texteSecondaire}>
+              Arrêt {Math.min(nextStopIndex + 1, STOPS.length)} sur {STOPS.length}
+            </AppText>
+            <Pressable onPress={onShowItinerary} hitSlop={10} style={styles.link}>
+              <AppText variant="label">Voir l’itinéraire</AppText>
+              <Icon name="chevronRight" size={14} color={colors.marine} bold />
+            </Pressable>
+          </View>
+          <ProgressBar progress={progress} />
+        </View>
 
-        {finished ? (
-          <Pressable3D
-            containerStyle={styles.flexPrimary}
-            style={[styles.button, styles.primary, shadows.amber]}
-            haptic="medium"
-            onPress={onFinish}>
-            <Icon name="flag" size={18} color={colors.marine} />
-            <AppText variant="bodyBold">{phase === 'ended' ? 'Récapitulatif' : 'Terminer le service'}</AppText>
+        <View style={styles.actions}>
+          <Pressable3D containerStyle={styles.flexOne} style={[styles.button, styles.secondary]} onPress={onReport}>
+            <Icon name="warning" size={18} color={colors.marine} />
+            <AppText variant="bodyBold">Signaler</AppText>
           </Pressable3D>
-        ) : (
-          <ServeButton highlight={phase === 'dwell'} onPress={onServe} />
-        )}
+
+          {finished ? (
+            <Pressable3D
+              containerStyle={styles.flexPrimary}
+              style={[styles.button, styles.primary, shadows.amber]}
+              haptic="medium"
+              onPress={onFinish}>
+              <Icon name="flag" size={18} color={colors.marine} />
+              <AppText variant="bodyBold">{phase === 'ended' ? 'Récapitulatif' : 'Terminer le service'}</AppText>
+            </Pressable3D>
+          ) : (
+            <Pressable3D
+              containerStyle={styles.flexPrimary}
+              style={[styles.button, styles.primary, shadows.amber, phase === 'dwell' && styles.highlight]}
+              haptic="success"
+              onPress={onServe}>
+              <Icon name="check" size={18} color={colors.marine} bold />
+              <AppText variant="bodyBold">Arrêt desservi</AppText>
+            </Pressable3D>
+          )}
+        </View>
       </View>
-    </Animated.View>
+
+      <View style={styles.details}>
+        <AppText variant="overline" color={colors.texteSecondaire}>
+          Détails du service
+        </AppText>
+        <View style={styles.grid}>
+          <InfoCell label="Ligne" value={`${LINE.number} · Bus n° ${LINE.busNumber}`} />
+          <InfoCell label="Départ" value={STOPS[0].time} />
+          <InfoCell
+            label="Arrivée prévue"
+            value={formatClock(STOPS[LAST_STOP_INDEX].minutes + Math.max(0, delay))}
+            tone={delay > 3 ? 'alerte' : undefined}
+          />
+          <InfoCell label="Arrêts desservis" value={`${servedCount} / ${STOPS.length}`} />
+          <InfoCell label="Signalements" value={`${reports}`} />
+          <InfoCell label="Terminus" value={LINE.destination} />
+        </View>
+
+        {upcoming.length > 0 ? (
+          <>
+            <AppText variant="overline" color={colors.texteSecondaire} style={styles.sectionTitle}>
+              Arrêts suivants
+            </AppText>
+            <View style={styles.upcoming}>
+              {upcoming.map((s, i) => (
+                <View key={s.id} style={[styles.upcomingRow, i > 0 && styles.upcomingDivider]}>
+                  <AppText variant="label" color={colors.texteSecondaire} style={styles.upcomingTime}>
+                    {s.time}
+                  </AppText>
+                  <AppText numberOfLines={1} style={styles.flexOne}>
+                    {s.name}
+                  </AppText>
+                  {delay > 0 ? (
+                    <AppText variant="caption" color={delay > 3 ? colors.alerte : colors.texteSecondaire}>
+                      {formatClock(s.minutes + delay)}
+                    </AppText>
+                  ) : null}
+                </View>
+              ))}
+            </View>
+          </>
+        ) : null}
+      </View>
+    </SwipeSheet>
   );
 }
 
@@ -148,77 +210,43 @@ function DelayPill({ delayMin }: { delayMin: number }) {
 }
 
 function ProgressBar({ progress }: { progress: SharedValue<number> }) {
-  const shine = useSharedValue(0);
-  useEffect(() => {
-    shine.value = withRepeat(
-      withSequence(withTiming(1, { duration: 1600, easing: Easing.inOut(Easing.quad) }), withTiming(1, { duration: 900 })),
-      -1,
-    );
-  }, [shine]);
-
   const fill = useAnimatedStyle(() => ({
     width: `${Math.min(100, Math.max(3, ((progress.value + 1) / STOPS.length) * 100))}%`,
-  }));
-  const shineStyle = useAnimatedStyle(() => ({
-    left: `${-30 + shine.value * 130}%`,
-    opacity: shine.value < 1 ? 0.7 : 0,
   }));
 
   return (
     <View style={styles.track}>
-      <Animated.View style={[styles.fill, fill]}>
-        <Animated.View style={[styles.shine, shineStyle]} />
-      </Animated.View>
+      <Animated.View style={[styles.fill, fill]} />
     </View>
   );
 }
 
-/** Bouton principal ; il « respire » quand le bus est à quai pour inviter à valider. */
-function ServeButton({ highlight, onPress }: { highlight: boolean; onPress: () => void }) {
-  const glow = useSharedValue(0);
-  useEffect(() => {
-    glow.value = highlight
-      ? withRepeat(withTiming(1, { duration: 700, easing: Easing.inOut(Easing.quad) }), -1, true)
-      : withTiming(0);
-  }, [highlight, glow]);
-
-  const glowStyle = useAnimatedStyle(() => ({
-    opacity: glow.value * 0.55,
-    transform: [{ scaleX: 1 + glow.value * 0.06 }, { scaleY: 1 + glow.value * 0.22 }],
-  }));
-
+function InfoCell({ label, value, tone }: { label: string; value: string; tone?: 'alerte' }) {
   return (
-    <View style={styles.flexPrimary}>
-      <Animated.View pointerEvents="none" style={[styles.glow, glowStyle]} />
-      <Pressable3D style={[styles.button, styles.primary, shadows.amber]} haptic="success" onPress={onPress}>
-        <Icon name="check" size={18} color={colors.marine} bold />
-        <AppText variant="bodyBold">Arrêt desservi</AppText>
-      </Pressable3D>
+    <View style={styles.cell}>
+      <AppText variant="caption" color={colors.texteSecondaire}>
+        {label}
+      </AppText>
+      <AppText
+        variant="bodyBold"
+        numberOfLines={1}
+        color={tone === 'alerte' ? colors.alerte : undefined}>
+        {value}
+      </AppText>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  sheet: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: colors.blanc,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
+  peek: {
     paddingHorizontal: spacing(2.5),
-    paddingTop: spacing(1),
-    paddingBottom: spacing(2),
+    paddingTop: spacing(0.5),
+    paddingBottom: spacing(1.5),
     gap: spacing(1),
   },
-  handle: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.bordure,
-    marginBottom: spacing(1),
+  expanded: {
+    paddingHorizontal: spacing(2.5),
+    paddingBottom: spacing(2.5),
   },
   rowBetween: {
     flexDirection: 'row',
@@ -231,7 +259,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  progressBlock: { gap: spacing(1), marginTop: spacing(1.5) },
+  progressBlock: { gap: spacing(1) },
   link: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   track: {
     height: 8,
@@ -243,15 +271,6 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: 4,
     backgroundColor: colors.ambre,
-    overflow: 'hidden',
-  },
-  shine: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    width: '30%',
-    backgroundColor: '#FFFFFF80',
-    transform: [{ skewX: '-20deg' }],
   },
   actions: { flexDirection: 'row', gap: spacing(1.5), marginTop: spacing(2) },
   button: {
@@ -269,11 +288,39 @@ const styles = StyleSheet.create({
     backgroundColor: colors.blanc,
   },
   primary: { backgroundColor: colors.ambre },
+  highlight: { borderWidth: 2, borderColor: colors.marine },
   flexOne: { flex: 1 },
   flexPrimary: { flex: 1.5 },
-  glow: {
-    ...StyleSheet.absoluteFill,
-    borderRadius: radius.md,
-    backgroundColor: colors.ambre,
+  details: {
+    paddingHorizontal: spacing(2.5),
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.bordure,
+    paddingTop: spacing(2),
+    paddingBottom: spacing(2),
+    gap: spacing(1),
   },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing(1) },
+  cell: {
+    flexGrow: 1,
+    flexBasis: '45%',
+    gap: 2,
+    padding: spacing(1.5),
+    borderRadius: radius.md,
+    backgroundColor: colors.fond,
+  },
+  sectionTitle: { marginTop: spacing(1.5) },
+  upcoming: {
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.bordure,
+    paddingHorizontal: spacing(1.5),
+  },
+  upcomingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing(1.5),
+    paddingVertical: spacing(1.25),
+  },
+  upcomingDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.bordure },
+  upcomingTime: { width: 44, fontFamily: fonts.bold },
 });

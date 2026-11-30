@@ -1,13 +1,7 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSequence,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui/app-text';
@@ -23,7 +17,7 @@ const TABS: Record<string, { label: string; icon: IconName; badge?: number }> = 
   profil: { label: 'Profil', icon: 'profil' },
 };
 
-export function TabBar({ state, navigation }: BottomTabBarProps) {
+export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -38,14 +32,14 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
             {...config}
             focused={focused}
             onPress={() => {
-              const event = navigation.emit({
+              const event = emitter.emit({
                 type: 'tabPress',
                 target: route.key,
                 canPreventDefault: true,
               });
               if (!focused && !event.defaultPrevented) {
                 triggerHaptic('light');
-                navigation.navigate(route.name);
+                navigateToTab(route.key);
               }
             }}
           />
@@ -65,23 +59,12 @@ type TabItemProps = {
 
 function TabItem({ label, icon, badge, focused, onPress }: TabItemProps) {
   const active = useSharedValue(focused ? 1 : 0);
-  const bounce = useSharedValue(0);
 
   useEffect(() => {
-    active.value = withSpring(focused ? 1 : 0, { damping: 15, stiffness: 220 });
-    if (focused) {
-      bounce.value = withSequence(withTiming(-4, { duration: 120 }), withSpring(0, { damping: 8 }));
-    }
-  }, [focused, active, bounce]);
+    active.value = withTiming(focused ? 1 : 0, { duration: 200 });
+  }, [focused, active]);
 
-  const pillStyle = useAnimatedStyle(() => ({
-    opacity: active.value,
-    transform: [{ scaleX: 0.5 + active.value * 0.5 }, { scaleY: 0.7 + active.value * 0.3 }],
-  }));
-
-  const iconStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: bounce.value }],
-  }));
+  const pillStyle = useAnimatedStyle(() => ({ opacity: active.value }));
 
   return (
     <Pressable
@@ -92,14 +75,12 @@ function TabItem({ label, icon, badge, focused, onPress }: TabItemProps) {
       accessibilityLabel={label}>
       <View style={styles.iconWrap}>
         <Animated.View style={[styles.pill, pillStyle]} />
-        <Animated.View style={iconStyle}>
-          <Icon
-            name={icon}
-            size={22}
-            color={focused ? colors.marine : colors.texteSecondaire}
-            bold={focused}
-          />
-        </Animated.View>
+        <Icon
+          name={icon}
+          size={22}
+          color={focused ? colors.marine : colors.texteSecondaire}
+          bold={focused}
+        />
         {badge ? (
           <View style={styles.badge}>
             <AppText variant="caption" color={colors.blanc} style={styles.badgeText}>

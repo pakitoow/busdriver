@@ -9,20 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import Animated, {
-  Easing,
-  FadeIn,
-  FadeInDown,
-  FlipInEasyX,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withSequence,
-  withSpring,
-  withTiming,
-  type SharedValue,
-} from 'react-native-reanimated';
+import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui/app-text';
@@ -42,18 +29,17 @@ export function FinServiceScreen() {
   const [mileage, setMileage] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<'idle' | 'sending' | 'done'>('idle');
-  const shake = useSharedValue(0);
+
+  useEffect(() => {
+    const id = setTimeout(() => triggerHaptic('success'), 300);
+    return () => clearTimeout(id);
+  }, []);
 
   const submit = () => {
     if (status !== 'idle') return;
     if (mileage.length < 3) {
       setError('Saisissez le kilométrage affiché au compteur.');
       triggerHaptic('medium');
-      shake.value = withSequence(
-        withTiming(-10, { duration: 50 }),
-        withRepeat(withTiming(10, { duration: 90 }), 3, true),
-        withSpring(0),
-      );
       return;
     }
     setError(null);
@@ -84,8 +70,12 @@ export function FinServiceScreen() {
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={[styles.hero, { paddingTop: insets.top + spacing(4) }]}>
-          <SuccessBadge />
-          <Animated.View entering={FadeInDown.delay(450).springify()} style={styles.heroText}>
+          <Animated.View entering={FadeIn.duration(300)} style={styles.badgeArea}>
+            <View style={[styles.badge, shadows.amber]}>
+              <Icon name="check" size={36} color={colors.marine} bold />
+            </View>
+          </Animated.View>
+          <Animated.View entering={FadeIn.duration(300)} style={styles.heroText}>
             <AppText variant="display" color={colors.blanc}>
               Service terminé
             </AppText>
@@ -96,7 +86,7 @@ export function FinServiceScreen() {
         </LinearGradient>
 
         <View style={styles.body}>
-          <Animated.View entering={FlipInEasyX.delay(550).duration(600)} style={[styles.card, styles.timesCard]}>
+          <Animated.View entering={FadeIn.duration(300)} style={[styles.card, styles.timesCard]}>
             <View>
               <AppText variant="overline" color={colors.texteSecondaire}>
                 Départ
@@ -122,23 +112,20 @@ export function FinServiceScreen() {
             </View>
           </Animated.View>
 
-          <View style={styles.grid}>
-            <StatCard index={0} label="Durée" value={summary.durationMin} format={(v) => `${Math.round(v)} min`} />
+          <Animated.View entering={FadeIn.duration(300)} style={styles.grid}>
+            <StatCard label="Durée" value={`${Math.round(summary.durationMin)} min`} />
             <StatCard
-              index={1}
               label="Arrêts desservis"
-              value={summary.servedCount}
-              format={(v) => `${Math.round(v)} / ${summary.totalStops}`}
+              value={`${Math.round(summary.servedCount)} / ${summary.totalStops}`}
             />
-            <StatCard index={2} label="Distance" value={summary.distanceKm} format={(v) => `${formatKm(v)} km`} />
-            <StatCard index={3} label="Signalements" value={summary.reports} format={(v) => `${Math.round(v)}`} />
-          </View>
+            <StatCard label="Distance" value={`${formatKm(summary.distanceKm)} km`} />
+            <StatCard label="Signalements" value={`${Math.round(summary.reports)}`} />
+          </Animated.View>
 
-          <Animated.View entering={FadeInDown.delay(1000).springify()} style={styles.mileage}>
+          <Animated.View entering={FadeIn.duration(300)} style={styles.mileage}>
             <AppText variant="bodyBold">Kilométrage de fin</AppText>
             <MileageInput
               value={mileage}
-              shake={shake}
               error={!!error}
               onChange={(digits) => {
                 setMileage(digits);
@@ -147,7 +134,7 @@ export function FinServiceScreen() {
               onSubmit={submit}
             />
             {error ? (
-              <Animated.View entering={FadeIn}>
+              <Animated.View entering={FadeIn.duration(200)}>
                 <AppText variant="caption" color={colors.danger}>
                   {error}
                 </AppText>
@@ -158,7 +145,7 @@ export function FinServiceScreen() {
       </ScrollView>
 
       <Animated.View
-        entering={FadeInDown.delay(1100).springify()}
+        entering={FadeIn.duration(300)}
         style={[styles.footer, { paddingBottom: insets.bottom + spacing(2) }]}>
         <Pressable3D
           style={[styles.submit, shadows.amber, status === 'done' && { backgroundColor: colors.succes }]}
@@ -166,7 +153,7 @@ export function FinServiceScreen() {
           onPress={submit}
           accessibilityRole="button">
           {status === 'done' ? (
-            <Animated.View entering={FlipInEasyX} style={styles.submitInner}>
+            <Animated.View entering={FadeIn.duration(200)} style={styles.submitInner}>
               <Icon name="check" size={20} color={colors.blanc} bold />
               <AppText variant="bodyBold" color={colors.blanc}>
                 Service clôturé
@@ -184,134 +171,16 @@ export function FinServiceScreen() {
   );
 }
 
-// --- Badge de succès : flip 3D + onde de choc + confettis ---------------------
+// --- Cartes de statistiques ----------------------------------------------------
 
-const CONFETTI = Array.from({ length: 14 }, (_, i) => ({
-  angle: (i / 14) * Math.PI * 2 + (i % 2 ? 0.2 : 0),
-  distance: 70 + (i % 3) * 18,
-  color: i % 3 === 0 ? colors.blanc : colors.ambre,
-  size: 6 + (i % 2) * 3,
-}));
-
-function SuccessBadge() {
-  const flip = useSharedValue(0);
-  const wave = useSharedValue(0);
-  const burst = useSharedValue(0);
-  const float = useSharedValue(0);
-
-  useEffect(() => {
-    flip.value = withDelay(100, withSpring(1, { damping: 11, stiffness: 90 }));
-    wave.value = withDelay(350, withRepeat(withTiming(1, { duration: 1600, easing: Easing.out(Easing.cubic) }), 3));
-    burst.value = withDelay(300, withTiming(1, { duration: 1100, easing: Easing.out(Easing.cubic) }));
-    float.value = withDelay(
-      1200,
-      withRepeat(withTiming(1, { duration: 2200, easing: Easing.inOut(Easing.sin) }), -1, true),
-    );
-    const id = setTimeout(() => triggerHaptic('success'), 450);
-    return () => clearTimeout(id);
-  }, [flip, wave, burst, float]);
-
-  const badgeStyle = useAnimatedStyle(() => ({
-    transform: [
-      { perspective: 600 },
-      { translateY: float.value * -4 },
-      { rotateY: `${(1 - flip.value) * 180}deg` },
-      { rotateX: `${float.value * 8 - 4}deg` },
-      { scale: 0.4 + flip.value * 0.6 },
-    ],
-  }));
-  const waveStyle = useAnimatedStyle(() => ({
-    opacity: 0.5 * (1 - wave.value),
-    transform: [{ scale: 1 + wave.value * 1.2 }],
-  }));
-
+function StatCard({ label, value }: { label: string; value: string }) {
   return (
-    <View style={styles.badgeArea}>
-      <Animated.View style={[styles.badge, styles.wave, waveStyle]} />
-      {CONFETTI.map((c, i) => (
-        <Confetto key={i} {...c} progress={burst} />
-      ))}
-      <Animated.View style={[styles.badge, shadows.amber, badgeStyle]}>
-        <Icon name="check" size={36} color={colors.marine} bold />
-      </Animated.View>
-    </View>
-  );
-}
-
-function Confetto({
-  angle,
-  distance,
-  color,
-  size,
-  progress,
-}: {
-  angle: number;
-  distance: number;
-  color: string;
-  size: number;
-  progress: SharedValue<number>;
-}) {
-  const style = useAnimatedStyle(() => {
-    const p = progress.value;
-    return {
-      opacity: p === 0 ? 0 : 1 - p,
-      transform: [
-        { translateX: Math.cos(angle) * distance * p },
-        { translateY: Math.sin(angle) * distance * p + p * p * 30 },
-        { rotate: `${p * 540}deg` },
-        { scale: 1 - p * 0.4 },
-      ],
-    };
-  });
-  return (
-    <Animated.View
-      style={[styles.confetto, { width: size, height: size * 1.6, backgroundColor: color }, style]}
-    />
-  );
-}
-
-// --- Cartes de statistiques avec compteur animé ------------------------------
-
-function useCountUp(target: number, delay: number, duration = 900) {
-  const [value, setValue] = useState(0);
-  useEffect(() => {
-    let frame = 0;
-    let start = 0;
-    const tick = (t: number) => {
-      if (!start) start = t;
-      const k = Math.min(1, (t - start) / duration);
-      setValue(target * (1 - Math.pow(1 - k, 3)));
-      if (k < 1) frame = requestAnimationFrame(tick);
-    };
-    const id = setTimeout(() => (frame = requestAnimationFrame(tick)), delay);
-    return () => {
-      clearTimeout(id);
-      cancelAnimationFrame(frame);
-    };
-  }, [target, delay, duration]);
-  return value;
-}
-
-function StatCard({
-  index,
-  label,
-  value,
-  format,
-}: {
-  index: number;
-  label: string;
-  value: number;
-  format: (v: number) => string;
-}) {
-  const delay = 650 + index * 90;
-  const animated = useCountUp(value, delay + 150);
-  return (
-    <Animated.View entering={FlipInEasyX.delay(delay).duration(600)} style={[styles.card, styles.stat]}>
+    <View style={[styles.card, styles.stat]}>
       <AppText variant="caption" color={colors.texteSecondaire}>
         {label}
       </AppText>
-      <AppText variant="number">{format(animated)}</AppText>
-    </Animated.View>
+      <AppText variant="number">{value}</AppText>
+    </View>
   );
 }
 
@@ -320,13 +189,11 @@ function StatCard({
 function MileageInput({
   value,
   error,
-  shake,
   onChange,
   onSubmit,
 }: {
   value: string;
   error: boolean;
-  shake: SharedValue<number>;
   onChange: (digits: string) => void;
   onSubmit: () => void;
 }) {
@@ -336,14 +203,10 @@ function MileageInput({
     focus.value = withTiming(focused ? 1 : 0, { duration: 180 });
   }, [focused, focus]);
 
-  const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
-  const ringStyle = useAnimatedStyle(() => ({
-    opacity: focus.value,
-    transform: [{ scale: 1 + (1 - focus.value) * 0.03 }],
-  }));
+  const ringStyle = useAnimatedStyle(() => ({ opacity: focus.value }));
 
   return (
-    <Animated.View style={shakeStyle}>
+    <View>
       <Animated.View pointerEvents="none" style={[styles.inputRing, ringStyle]} />
       <View style={[styles.inputBox, error && { borderColor: colors.danger }]}>
         <TextInput
@@ -363,7 +226,7 @@ function MileageInput({
           km
         </AppText>
       </View>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -379,7 +242,6 @@ const styles = StyleSheet.create({
   heroText: { alignItems: 'center', gap: 4 },
   badgeArea: { width: 84, height: 84, alignItems: 'center', justifyContent: 'center' },
   badge: {
-    position: 'absolute',
     width: 76,
     height: 76,
     borderRadius: 38,
@@ -387,8 +249,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  wave: { backgroundColor: 'transparent', borderWidth: 2, borderColor: colors.ambre },
-  confetto: { position: 'absolute', borderRadius: 2 },
   body: { padding: spacing(2), gap: spacing(1.5) },
   card: {
     backgroundColor: colors.blanc,

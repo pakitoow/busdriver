@@ -1,5 +1,5 @@
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, SlideInDown } from 'react-native-reanimated';
+import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui/app-text';
@@ -37,7 +37,7 @@ export function ReportSheet({ visible, onClose, onSelect }: ReportSheetProps) {
           </Animated.View>
 
           <Animated.View
-            entering={SlideInDown.springify().damping(18)}
+            entering={SlideInDown.duration(250)}
             style={[styles.sheet, { paddingBottom: insets.bottom + spacing(2) }]}>
             <View style={styles.handle} />
             <View style={styles.header}>
@@ -51,27 +51,25 @@ export function ReportSheet({ visible, onClose, onSelect }: ReportSheetProps) {
             </AppText>
 
             <View style={styles.list}>
-              {REPORT_KINDS.map((kind, i) => {
+              {REPORT_KINDS.map((kind) => {
                 const tone = TONES[kind.tone];
                 return (
-                  <Animated.View key={kind.id} entering={FadeInDown.delay(80 + i * 60).springify()}>
-                    <Pressable3D
-                      style={styles.option}
-                      tilt={6}
-                      haptic="medium"
-                      onPress={() => onSelect(kind.id, kind.label)}>
-                      <View style={[styles.optionIcon, { backgroundColor: tone.bg }]}>
-                        <Icon name={kind.icon} size={20} color={tone.fg} />
-                      </View>
-                      <View style={styles.flex}>
-                        <AppText variant="bodyBold">{kind.label}</AppText>
-                        <AppText variant="caption" color={colors.texteSecondaire}>
-                          {kind.hint}
-                        </AppText>
-                      </View>
-                      <Icon name="chevronRight" size={16} color={colors.texteSecondaire} />
-                    </Pressable3D>
-                  </Animated.View>
+                  <Pressable3D
+                    key={kind.id}
+                    style={styles.option}
+                    haptic="medium"
+                    onPress={() => onSelect(kind.id, kind.label)}>
+                    <View style={[styles.optionIcon, { backgroundColor: tone.bg }]}>
+                      <Icon name={kind.icon} size={20} color={tone.fg} />
+                    </View>
+                    <View style={styles.flex}>
+                      <AppText variant="bodyBold">{kind.label}</AppText>
+                      <AppText variant="caption" color={colors.texteSecondaire}>
+                        {kind.hint}
+                      </AppText>
+                    </View>
+                    <Icon name="chevronRight" size={16} color={colors.texteSecondaire} />
+                  </Pressable3D>
                 );
               })}
             </View>

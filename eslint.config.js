@@ -20,18 +20,12 @@ module.exports = defineConfig([
               message: "Use { Text } from '@/components/ui' instead.",
             },
           ],
-          patterns: [
-            {
-              group: ['**/services/mock-data'],
-              message: "Import data through '@/services/api', not mock-data directly.",
-            },
-          ],
         },
       ],
     },
   },
   {
-    files: ['src/components/ui/text.tsx', 'src/services/api.ts'],
+    files: ['src/components/ui/text.tsx'],
     rules: { 'no-restricted-imports': 'off' },
   },
 ]);

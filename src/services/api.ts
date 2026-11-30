@@ -1,9 +1,6 @@
 /**
  * Data access layer. Every screen gets its data through these functions —
- * never import mock-data directly from a screen.
- *
- * Today everything is mocked with a small fake delay. When the backend is ready,
- * replace the body of each function with the real HTTP call; screens don't change.
+ * never call fetch() from a screen. The API lives in server/ (see README).
  */
 import type {
   Driver,
@@ -17,90 +14,113 @@ import type {
   WorkDaySummary,
 } from '@/types/models';
 
-import {
-  mockDriver,
-  mockHistory,
-  mockIncidents,
-  mockMessages,
-  mockServices,
-  mockStopsLine7,
-} from './mock-data';
+import { request } from './http';
 
-const MOCK_DELAY_MS = 300;
-const delay = <T>(value: T): Promise<T> =>
-  new Promise((resolve) => setTimeout(() => resolve(value), MOCK_DELAY_MS));
+export { ApiError, errorMessage } from './http';
 
-export class ApiError extends Error {}
+const id = encodeURIComponent;
 
 // Auth -----------------------------------------------------------------------
 
-export async function login(matricule: string, password: string): Promise<Driver> {
-  if (!matricule.trim() || !password) {
-    throw new ApiError('Matricule et mot de passe requis.');
-  }
-  return delay(mockDriver);
+export function login(matricule: string, password: string) {
+  return request<{ token: string; driver: Driver }>('POST', '/auth/login', {
+    matricule,
+    password,
+  });
 }
 
-export async function logout(): Promise<void> {
-  return delay(undefined);
+export function logout(): Promise<void> {
+  return request('POST', '/auth/logout');
+}
+
+export function getMe(): Promise<Driver> {
+  return request('GET', '/me');
+}
+
+export function updateSettings(settings: { notificationsEnabled: boolean }): Promise<Driver> {
+  return request('PATCH', '/me/settings', settings);
+}
+
+export function getWorkHistory(days = 3): Promise<WorkDaySummary[]> {
+  return request('GET', `/me/history?days=${days}`);
 }
 
 // Planning -------------------------------------------------------------------
 
-/** Services for a given day (YYYY-MM-DD). */
-export async function getServicesForDay(_date: string): Promise<Service[]> {
-  return delay(mockServices);
+/** Services between two local days ("YYYY-MM-DD", both included). */
+export function getServices(from: string, to: string = from): Promise<Service[]> {
+  return request('GET', `/services?from=${from}&to=${to}`);
 }
 
-export async function getService(serviceId: string): Promise<Service | undefined> {
-  return delay(mockServices.find((s) => s.id === serviceId));
+export function getService(serviceId: string): Promise<Service> {
+  return request('GET', `/services/${id(serviceId)}`);
 }
 
-export async function getWorkHistory(): Promise<WorkDaySummary[]> {
-  return delay(mockHistory);
+/** The service in progress, or null. */
+export function getCurrentService(): Promise<Service | null> {
+  return request('GET', '/services/current');
 }
 
 // Trip -----------------------------------------------------------------------
 
-export async function getStops(_serviceId: string): Promise<Stop[]> {
-  return delay(mockStopsLine7);
+export function getStops(serviceId: string): Promise<Stop[]> {
+  return request('GET', `/services/${id(serviceId)}/stops`);
 }
 
-export async function submitVehicleCheck(_check: VehicleCheck): Promise<void> {
-  return delay(undefined);
+export function submitVehicleCheck(serviceId: string, check: VehicleCheck): Promise<Service> {
+  return request('POST', `/services/${id(serviceId)}/vehicle-check`, check);
 }
 
-export async function submitServiceReport(_report: ServiceReport): Promise<void> {
-  return delay(undefined);
+export function startService(serviceId: string): Promise<Service> {
+  return request('POST', `/services/${id(serviceId)}/start`);
+}
+
+/** Marks the next stop as served; returns the updated stops. */
+export function serveStop(serviceId: string, position: number): Promise<Stop[]> {
+  return request('POST', `/services/${id(serviceId)}/stops/${position}/serve`);
+}
+
+/** Shares the bus position with the depot (only while in service). */
+export function sendPosition(
+  serviceId: string,
+  coords: { latitude: number; longitude: number }
+): Promise<void> {
+  return request('POST', `/services/${id(serviceId)}/position`, coords);
+}
+
+export function getServiceReport(serviceId: string): Promise<ServiceReport> {
+  return request('GET', `/services/${id(serviceId)}/report`);
+}
+
+export function finishService(serviceId: string, endOdometerKm: number): Promise<ServiceReport> {
+  return request('POST', `/services/${id(serviceId)}/finish`, { endOdometerKm });
 }
 
 // Incidents ------------------------------------------------------------------
 
-export async function getIncidents(): Promise<Incident[]> {
-  return delay(mockIncidents);
+export function getIncidents(): Promise<Incident[]> {
+  return request('GET', '/incidents');
 }
 
-export async function reportIncident(incident: NewIncident): Promise<Incident> {
-  return delay({
-    id: `inc-${Date.now()}`,
-    createdAt: new Date().toISOString(),
-    line: '7',
-    status: 'open',
-    ...incident,
-  });
+export function reportIncident(incident: NewIncident): Promise<Incident> {
+  return request('POST', '/incidents', incident);
 }
 
 // Messages -------------------------------------------------------------------
 
-export async function getMessages(): Promise<Message[]> {
-  return delay(mockMessages);
+export function getMessages(): Promise<Message[]> {
+  return request('GET', '/messages');
 }
 
-export async function sendMessage(text: string): Promise<Message> {
-  return delay({
-    id: `msg-${Date.now()}`,
-    author: 'driver',
-    sentAt: new Date().toISOString(),
-    text,
-  });
+export function sendMessage(text: string): Promise<Message> {
+  return request('POST', '/messages', { text });
+}
+
+export async function getUnreadCount(): Promise<number> {
+  const { count } = await request<{ count: number }>('GET', '/messages/unread-count');
+  return count;
+}
+
+export function markMessagesRead(): Promise<void> {
+  return request('POST', '/messages/read');
 }

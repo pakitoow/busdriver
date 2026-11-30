@@ -1,7 +1,7 @@
 /**
- * Shared domain models. Screens and services must use these types —
- * when the backend API is defined, align these first, then the services.
- * Dates are ISO 8601 strings (e.g. "2026-11-02T07:30:00").
+ * Shared domain models — they mirror the JSON returned by the API (server/src/domain/*).
+ * Change both sides together.
+ * Dates are ISO 8601 strings in UTC (e.g. "2026-11-02T07:30:00.000Z"); display them in local time.
  */
 
 export type Driver = {
@@ -11,6 +11,7 @@ export type Driver = {
   firstName: string;
   lastName: string;
   depot: Depot;
+  notificationsEnabled: boolean;
 };
 
 export type Depot = {
@@ -32,17 +33,26 @@ export type Service = {
   busNumber: string;
   stopsCount: number;
   status: ServiceStatus;
+  /** True once the vehicle check was submitted (required before starting). */
+  vehicleChecked: boolean;
+  startedAt?: string;
+  endedAt?: string;
+  startOdometerKm?: number;
 };
 
-export type StopStatus = 'served' | 'next' | 'upcoming';
+/** "skipped" = not served on a finished service. */
+export type StopStatus = 'served' | 'next' | 'upcoming' | 'skipped';
 
 export type Stop = {
   id: string;
+  /** 1-based order on the route. */
+  position: number;
   name: string;
   scheduledAt: string;
   status: StopStatus;
-  isTerminus?: boolean;
-  coords?: Coordinates;
+  servedAt?: string;
+  isTerminus: boolean;
+  coords: Coordinates;
 };
 
 export type Coordinates = { latitude: number; longitude: number };
@@ -53,21 +63,31 @@ export type VehicleCheckItem =
   'tires' | 'brakes' | 'lights' | 'mirrors' | 'doors_ramp' | 'cleanliness';
 
 export type VehicleCheck = {
-  serviceId: string;
-  busNumber: string;
   checkedItems: VehicleCheckItem[];
   odometerKm: number;
   fuelLevel: FuelLevel;
 };
 
+/** End-of-service report (preview while in progress, final once done). */
 export type ServiceReport = {
   serviceId: string;
+  line: string;
+  from: string;
+  to: string;
+  scheduledDepartureAt: string;
+  scheduledArrivalAt: string;
   startedAt: string;
   endedAt: string;
+  /** Arrival delay vs schedule in minutes (negative = early). */
+  arrivalDelayMinutes: number;
+  durationMinutes: number;
   stopsServed: number;
+  stopsTotal: number;
   distanceKm: number;
   incidentsCount: number;
-  endOdometerKm: number;
+  startOdometerKm: number;
+  endOdometerKm?: number;
+  status: ServiceStatus;
 };
 
 export type IncidentType =
@@ -80,6 +100,7 @@ export type Incident = {
   type: IncidentType;
   createdAt: string;
   line: string;
+  serviceId?: string;
   description?: string;
   status: IncidentStatus;
   depotReply?: string;
@@ -87,6 +108,7 @@ export type Incident = {
 };
 
 export type NewIncident = Pick<Incident, 'type' | 'description' | 'location'> & {
+  /** Defaults (server side) to the service in progress. */
   serviceId?: string;
 };
 
@@ -100,9 +122,10 @@ export type Message = {
 };
 
 export type WorkDaySummary = {
+  /** Local day, "YYYY-MM-DD" */
   date: string;
   line: string;
   servicesCount: number;
   drivingMinutes: number;
-  status: 'done' | 'planned';
+  status: 'done';
 };

@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-nativ
 
 import { Button, Icon, Pill, ProgressBar, Text } from '@/components/ui';
 import { colors, radius, spacing } from '@/constants/theme';
-import { formatDistance } from '@/utils/format';
+import { formatDistance, formatDuration } from '@/utils/format';
 import type { TripProgress } from '@/utils/trip';
 
 type NextStopSheetProps = {
@@ -46,7 +46,7 @@ export function NextStopSheet({
               Prochain arrêt
             </Text>
             {punctuality.kind === 'late' ? (
-              <Pill tone="warning" label={`Retard ${punctuality.minutes} min`} />
+              <Pill tone="warning" label={`Retard ${formatDuration(punctuality.minutes)}`} />
             ) : (
               <Pill tone="success" label="À l’heure" />
             )}

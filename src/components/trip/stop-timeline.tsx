@@ -121,7 +121,7 @@ function statusLabel(stop: Stop, progress?: TripProgress): string {
       return 'Non desservi';
     case 'next':
       if (progress?.punctuality.kind === 'late')
-        return `Retard ${progress.punctuality.minutes} min`;
+        return `Retard ${formatDuration(progress.punctuality.minutes)}`;
       return progress?.minutesToNext ? `Dans ${progress.minutesToNext} min` : 'Maintenant';
     default:
       return stop.isTerminus ? 'Terminus' : 'À venir';

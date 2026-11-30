@@ -94,5 +94,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: colors.marine,
     paddingVertical: spacing(1.5),
+    // Web: the field border already shows the focus, hide the browser outline.
+    outlineWidth: 0,
   },
 });

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Platform, RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SettingsRow, SettingsValue } from '@/components/profile/settings-row';
@@ -13,6 +13,10 @@ import type { WorkDaySummary } from '@/types/models';
 import { formatDuration, formatShortDate, fromDayKey } from '@/utils/format';
 import { chooseAction, confirmAction, showMessage } from '@/utils/dialog';
 import { callNumber } from '@/utils/phone';
+
+/** react-native-web colours the "on" thumb with its own prop (teal by default). */
+const WEB_SWITCH_PROPS =
+  Platform.OS === 'web' ? ({ activeThumbColor: colors.ambre } as object) : {};
 
 /** Maquette page 3 — Profil. */
 export default function ProfilScreen() {
@@ -106,6 +110,7 @@ export default function ProfilScreen() {
                 onValueChange={toggleNotifications}
                 trackColor={{ true: colors.marine, false: colors.bordure }}
                 thumbColor={driver.notificationsEnabled ? colors.ambre : colors.blanc}
+                {...WEB_SWITCH_PROPS}
               />
             }
           />

@@ -137,7 +137,7 @@ function TimesCard({ report }: { report: ServiceReport }) {
         </Text>
         <View style={styles.arrivalRow}>
           {delay > 0 ? (
-            <Pill tone="warning" label={`+${delay} min`} />
+            <Pill tone="warning" label={`+${formatDuration(delay)}`} />
           ) : (
             <Pill tone="success" label="À l’heure" />
           )}

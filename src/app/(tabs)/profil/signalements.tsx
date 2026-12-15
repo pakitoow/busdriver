@@ -4,7 +4,7 @@ import { ActivityIndicator } from 'react-native';
 
 import { IncidentCard } from '@/components/incidents/incident-card';
 import { IncidentFilters, type IncidentFilter } from '@/components/incidents/incident-filters';
-import { RoundIconButton, Screen, ScreenHeader, Text } from '@/components/ui';
+import { RoundIconButton, Screen, Text } from '@/components/ui';
 import { colors } from '@/constants/theme';
 import * as api from '@/services/api';
 import type { Incident } from '@/types/models';
@@ -34,18 +34,17 @@ export default function SignalementsScreen() {
   const visible = incidents?.filter((i) => filter === 'all' || i.status === filter) ?? [];
 
   return (
-    <Screen edges={['top']}>
-      <ScreenHeader
-        title="Mes signalements"
-        showBack
-        right={
-          <RoundIconButton
-            icon="plus"
-            accessibilityLabel="Nouveau signalement"
-            onPress={() => router.push('/incident-report')}
-          />
-        }
-      />
+    <Screen
+      edges={['top']}
+      title="Mes signalements"
+      showBack
+      headerRight={
+        <RoundIconButton
+          icon="plus"
+          accessibilityLabel="Nouveau signalement"
+          onPress={() => router.push('/incident-report')}
+        />
+      }>
       <IncidentFilters value={filter} counts={counts} onChange={setFilter} />
 
       {failed && (

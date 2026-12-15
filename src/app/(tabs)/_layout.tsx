@@ -16,7 +16,9 @@ function TabsNavigator() {
   const unread = useUnread();
 
   return (
-    <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
+    <Tabs
+      tabBar={(props) => <TabBar {...props} />}
+      screenOptions={{ headerShown: false, animation: 'shift' }}>
       <Tabs.Screen
         name="index"
         options={{

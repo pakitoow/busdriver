@@ -1,6 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated';
 
 import { Card, Icon, Text } from '@/components/ui';
+import { triggerHaptic } from '@/components/ui/pressable-3d';
 import { colors, layout, radius, spacing } from '@/constants/theme';
 import type { FuelLevel, VehicleCheckItem } from '@/types/models';
 
@@ -37,10 +39,23 @@ export function Checklist({ checked, onToggle }: ChecklistProps) {
             accessibilityRole="checkbox"
             accessibilityState={{ checked: isChecked }}
             accessibilityLabel={item.label}
-            onPress={() => onToggle(item.value)}
-            style={[styles.row, index > 0 && styles.separator]}>
+            onPress={() => {
+              triggerHaptic('light');
+              onToggle(item.value);
+            }}
+            style={({ pressed }) => [
+              styles.row,
+              index > 0 && styles.separator,
+              pressed && styles.pressed,
+            ]}>
             <View style={[styles.box, isChecked && styles.boxChecked]}>
-              {isChecked && <Icon name="check" size={16} color={colors.blanc} />}
+              {isChecked && (
+                <Animated.View
+                  entering={ZoomIn.springify().damping(11)}
+                  exiting={ZoomOut.duration(100)}>
+                  <Icon name="check" size={16} color={colors.blanc} />
+                </Animated.View>
+              )}
             </View>
             <Text>{item.label}</Text>
           </Pressable>
@@ -59,6 +74,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing(2),
   },
   separator: { borderTopWidth: 1, borderTopColor: colors.bordure },
+  pressed: { backgroundColor: colors.fond },
   box: {
     width: 24,
     height: 24,

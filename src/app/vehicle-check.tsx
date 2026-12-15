@@ -9,7 +9,6 @@ import {
   LoadingView,
   ProgressBar,
   Screen,
-  ScreenHeader,
   SegmentedControl,
   Text,
   TextField,
@@ -91,13 +90,10 @@ export default function VehicleCheckScreen() {
               onPress={submit}
             />
           )
-        }>
-        <ScreenHeader
-          title="Vérification du véhicule"
-          subtitle={service ? `Bus n° ${service.busNumber} · avant le départ` : undefined}
-          showBack
-        />
-
+        }
+        title="Vérification du véhicule"
+        subtitle={service ? `Bus n° ${service.busNumber} · avant le départ` : undefined}
+        showBack>
         {loading && <LoadingView />}
         {!service && error && <ErrorView message={error} onRetry={reload} />}
 

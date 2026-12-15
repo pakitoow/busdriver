@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated';
 
 import { QuickAction } from '@/components/services/quick-action';
 import { TodayServiceCard } from '@/components/services/today-service-card';
@@ -45,27 +46,40 @@ export default function HomeScreen() {
   const upcoming = remaining.filter((s) => s.id !== todayService?.id);
 
   return (
-    <Screen edges={['top']} onRefresh={reload} refreshing={refreshing}>
-      <View style={styles.header}>
-        <Avatar firstName={driver.firstName} lastName={driver.lastName} />
-        <View style={styles.flex}>
-          <Text variant="cardTitle">Bonjour, {driver.firstName}</Text>
-          <Text variant="small" color="texteSecondaire">
-            {formatLongDate(new Date())}
-          </Text>
+    <Screen
+      edges={['top']}
+      onRefresh={reload}
+      refreshing={refreshing}
+      compactTitle={`Bonjour, ${driver.firstName}`}
+      header={
+        <View style={styles.header}>
+          <Avatar firstName={driver.firstName} lastName={driver.lastName} />
+          <View style={styles.flex}>
+            <Text variant="cardTitle" accessibilityRole="header">
+              Bonjour, {driver.firstName}
+            </Text>
+            <Text variant="small" color="texteSecondaire">
+              {formatLongDate(new Date())}
+            </Text>
+          </View>
+          <View>
+            <RoundIconButton
+              icon="bell"
+              accessibilityLabel={
+                unread.count > 0 ? `${unread.count} message(s) non lu(s)` : 'Messages du dépôt'
+              }
+              onPress={() => router.navigate('/messages')}
+            />
+            {unread.count > 0 && (
+              <Animated.View
+                entering={ZoomIn.springify().damping(12)}
+                exiting={ZoomOut.duration(120)}
+                style={styles.bellDot}
+              />
+            )}
+          </View>
         </View>
-        <View>
-          <RoundIconButton
-            icon="bell"
-            accessibilityLabel={
-              unread.count > 0 ? `${unread.count} message(s) non lu(s)` : 'Messages du dépôt'
-            }
-            onPress={() => router.navigate('/messages')}
-          />
-          {unread.count > 0 && <View style={styles.bellDot} />}
-        </View>
-      </View>
-
+      }>
       {loading && <LoadingView />}
       {!data && error && <ErrorView message={error} onRetry={reload} />}
 

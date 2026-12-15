@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { colors, layout, radius, spacing } from '@/constants/theme';
 
 export type IncidentFilter = 'all' | 'open' | 'resolved';
@@ -23,8 +24,10 @@ export function IncidentFilters({ value, counts, onChange }: IncidentFiltersProp
       {FILTERS.map((f) => {
         const selected = f.value === value;
         return (
-          <Pressable
+          <PressableScale
             key={f.value}
+            haptic="light"
+            scaleTo={0.94}
             accessibilityRole="button"
             accessibilityState={{ selected }}
             onPress={() => onChange(f.value)}
@@ -32,7 +35,7 @@ export function IncidentFilters({ value, counts, onChange }: IncidentFiltersProp
             <Text variant="label" color={selected ? 'blanc' : 'marine'}>
               {f.label} ({counts[f.value]})
             </Text>
-          </Pressable>
+          </PressableScale>
         );
       })}
     </View>

@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { colors, layout, spacing } from '@/constants/theme';
 
 import { Icon, type IconName } from './icon';
+import { PressableScale } from './pressable-scale';
 import { Text } from './text';
 
 type ScreenHeaderProps = {
@@ -19,19 +20,26 @@ type ScreenHeaderProps = {
 export function ScreenHeader({ title, subtitle, showBack, right }: ScreenHeaderProps) {
   return (
     <View style={styles.row}>
-      {showBack && (
-        <RoundIconButton
-          icon="chevron-left"
-          accessibilityLabel="Retour"
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-        />
-      )}
+      {showBack && <BackButton />}
       <View style={styles.titles}>
-        <Text variant="screenTitle">{title}</Text>
+        <Text variant="screenTitle" accessibilityRole="header">
+          {title}
+        </Text>
         {subtitle && <Text color="texteSecondaire">{subtitle}</Text>}
       </View>
       {right}
     </View>
+  );
+}
+
+export function BackButton({ size }: { size?: 'sm' | 'md' }) {
+  return (
+    <RoundIconButton
+      icon="chevron-left"
+      accessibilityLabel="Retour"
+      size={size}
+      onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+    />
   );
 }
 
@@ -40,19 +48,24 @@ export function RoundIconButton({
   icon,
   onPress,
   accessibilityLabel,
+  size = 'md',
 }: {
   icon: IconName;
   onPress?: () => void;
   accessibilityLabel: string;
+  size?: 'sm' | 'md';
 }) {
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      style={({ pressed }) => [styles.round, pressed && { opacity: 0.7 }]}>
-      <Icon name={icon} />
-    </Pressable>
+      scaleTo={0.9}
+      haptic="light"
+      hitSlop={size === 'sm' ? 4 : 0}
+      style={[styles.round, size === 'sm' && styles.roundSmall]}>
+      <Icon name={icon} size={size === 'sm' ? 20 : 22} />
+    </PressableScale>
   );
 }
 
@@ -69,4 +82,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  roundSmall: { width: 40, height: 40 },
 });

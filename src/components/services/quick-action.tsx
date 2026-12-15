@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Icon, Text, type IconName } from '@/components/ui';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { colors, radius, spacing, type ColorName } from '@/constants/theme';
 
 type QuickActionProps = {
@@ -14,21 +15,24 @@ type QuickActionProps = {
 /** Shortcut tile on Accueil ("Signaler un incident", "Appeler le dépôt"). */
 export function QuickAction({ icon, label, tone, onPress }: QuickActionProps) {
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.tile, pressed && styles.pressed]}>
+      haptic="light"
+      containerStyle={styles.container}
+      style={styles.tile}>
       <View style={[styles.icon, { backgroundColor: colors[tone] }]}>
         <Icon name={icon} />
       </View>
       <Text variant="label" style={styles.label}>
         {label}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
+  container: { flex: 1 },
   tile: {
     flex: 1,
     flexDirection: 'row',
@@ -40,7 +44,6 @@ const styles = StyleSheet.create({
     borderColor: colors.bordure,
     borderRadius: radius.lg,
   },
-  pressed: { opacity: 0.8 },
   icon: {
     width: 44,
     height: 44,

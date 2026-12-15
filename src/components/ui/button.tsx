@@ -1,8 +1,11 @@
-import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, StyleSheet, type ViewStyle } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { colors, layout, radius, spacing, type ColorName } from '@/constants/theme';
 
 import { Icon, type IconName } from './icon';
+import { enterFade } from './motion';
+import { PressableScale } from './pressable-scale';
 import { Text } from './text';
 
 type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
@@ -38,33 +41,35 @@ export function Button({
   const isDisabled = disabled || loading;
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
-      accessibilityState={{ disabled: isDisabled }}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
       onPress={onPress}
       disabled={isDisabled}
-      style={({ pressed }) => [
+      haptic={variant === 'primary' || variant === 'danger' ? 'medium' : 'light'}
+      containerStyle={style}
+      style={[
         styles.base,
         {
           backgroundColor: isDisabled ? colors.bordure : colors[v.bg],
           borderColor: v.border ? colors[v.border] : 'transparent',
-          opacity: pressed ? 0.85 : 1,
         },
-        style,
       ]}>
       {loading ? (
-        <ActivityIndicator color={colors[v.fg]} />
+        <Animated.View key="loading" entering={enterFade}>
+          <ActivityIndicator color={colors[v.fg]} />
+        </Animated.View>
       ) : (
-        <View style={styles.content}>
+        <Animated.View key="content" entering={enterFade} style={styles.content}>
           {icon && (
             <Icon name={icon} size={20} color={colors[isDisabled ? 'texteSecondaire' : v.fg]} />
           )}
           <Text variant="figure" color={isDisabled ? 'texteSecondaire' : v.fg}>
             {title}
           </Text>
-        </View>
+        </Animated.View>
       )}
-    </Pressable>
+    </PressableScale>
   );
 }
 

@@ -92,7 +92,7 @@ export function createApp({ db, clock = () => new Date(), logRequests = false }:
 
   // Everything below requires a session.
   const api = new Hono<AuthEnv>();
-  api.use(requireAuth(db));
+  api.use(requireAuth(db, clock));
 
   api.post('/auth/logout', (c) => {
     deleteSession(db, c.get('token'));

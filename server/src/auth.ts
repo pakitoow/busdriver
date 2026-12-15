@@ -43,22 +43,22 @@ export function deleteSession(db: Db, token: string): void {
   db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token));
 }
 
-function findSessionDriver(db: Db, token: string): string | null {
+function findSessionDriver(db: Db, token: string, now: Date): string | null {
   const row = db
     .prepare('SELECT driver_id, expires_at FROM sessions WHERE token_hash = ?')
     .get(hashToken(token)) as { driver_id: string; expires_at: string } | undefined;
-  if (!row || row.expires_at < new Date().toISOString()) return null;
+  if (!row || row.expires_at < now.toISOString()) return null;
   return row.driver_id;
 }
 
 export type AuthEnv = { Variables: { driverId: string; token: string } };
 
 /** Requires "Authorization: Bearer <token>" and exposes c.get('driverId'). */
-export const requireAuth = (db: Db) =>
+export const requireAuth = (db: Db, clock: () => Date = () => new Date()) =>
   createMiddleware<AuthEnv>(async (c, next) => {
     const header = c.req.header('Authorization') ?? '';
     const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
-    const driverId = token ? findSessionDriver(db, token) : null;
+    const driverId = token ? findSessionDriver(db, token, clock()) : null;
     if (!driverId) {
       throw new HttpError(401, 'unauthorized', 'Session expirée. Reconnectez-vous.');
     }

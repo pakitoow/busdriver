@@ -1,24 +1,24 @@
-import { Ionicons } from "@expo/vector-icons";
-import {
-    Alert,
-    SafeAreaView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from "react-native";
-import { COLORS, METRICS } from "../constants/theme";
+/* eslint-disable no-restricted-imports -- écran de nihal, styles Text natifs conservés */
+import { Ionicons } from '@expo/vector-icons';
+import { Alert, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { COLORS, METRICS } from '../constants/theme';
 
 interface LocationScreenProps {
   onBackToLogin: () => void;
+  /** Appelé quand le chauffeur autorise la localisation (demande de permission). */
+  onAuthorize?: () => void | Promise<void>;
 }
 
-export default function LocationScreen({ onBackToLogin }: LocationScreenProps) {
+export default function LocationScreen({ onBackToLogin, onAuthorize }: LocationScreenProps) {
   const handleAuthorize = (): void => {
+    if (onAuthorize) {
+      void onAuthorize();
+      return;
+    }
     Alert.alert(
-      "Localisation activée",
-      "La position du bus sera partagée uniquement pendant votre service.",
-      [{ text: "OK" }],
+      'Localisation activée',
+      'La position du bus sera partagée uniquement pendant votre service.',
+      [{ text: 'OK' }]
     );
   };
 
@@ -54,45 +54,30 @@ export default function LocationScreen({ onBackToLogin }: LocationScreenProps) {
         {/* Titre et description */}
         <Text style={styles.title}>Activez la localisation</Text>
         <Text style={styles.description}>
-          BusDriver partage la position du bus avec le dépôt, uniquement pendant
-          votre service.
+          BusDriver partage la position du bus avec le dépôt, uniquement pendant votre service.
         </Text>
 
         {/* Liste des 3 avantages */}
         <View style={styles.benefitsList}>
           <View style={styles.benefitItem}>
             <View style={styles.iconCircle}>
-              <Ionicons
-                name="location-outline"
-                size={20}
-                color={COLORS.marine}
-              />
+              <Ionicons name="location-outline" size={20} color={COLORS.marine} />
             </View>
-            <Text style={styles.benefitText}>
-              Suivi du bus en temps réel par le dépôt
-            </Text>
+            <Text style={styles.benefitText}>Suivi du bus en temps réel par le dépôt</Text>
           </View>
 
           <View style={styles.benefitItem}>
             <View style={styles.iconCircle}>
               <Ionicons name="time-outline" size={20} color={COLORS.marine} />
             </View>
-            <Text style={styles.benefitText}>
-              Heures d'arrivée calculées automatiquement
-            </Text>
+            <Text style={styles.benefitText}>Heures d&apos;arrivée calculées automatiquement</Text>
           </View>
 
           <View style={styles.benefitItem}>
             <View style={styles.iconCircle}>
-              <Ionicons
-                name="warning-outline"
-                size={20}
-                color={COLORS.marine}
-              />
+              <Ionicons name="warning-outline" size={20} color={COLORS.marine} />
             </View>
-            <Text style={styles.benefitText}>
-              Position jointe à vos signalements
-            </Text>
+            <Text style={styles.benefitText}>Position jointe à vos signalements</Text>
           </View>
         </View>
 
@@ -101,12 +86,9 @@ export default function LocationScreen({ onBackToLogin }: LocationScreenProps) {
           <TouchableOpacity
             style={styles.primaryButton}
             activeOpacity={0.85}
-            onPress={handleAuthorize}
-          >
+            onPress={handleAuthorize}>
             <Ionicons name="navigate-outline" size={18} color={COLORS.marine} />
-            <Text style={styles.primaryButtonText}>
-              Autoriser la localisation
-            </Text>
+            <Text style={styles.primaryButtonText}>Autoriser la localisation</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.laterButton} onPress={onBackToLogin}>
@@ -128,41 +110,41 @@ const styles = StyleSheet.create({
     paddingHorizontal: METRICS.margin,
     paddingTop: 16,
     paddingBottom: 20,
-    justifyContent: "space-between",
+    justifyContent: 'space-between',
   },
   mapCard: {
     height: 220,
     borderRadius: 24,
-    backgroundColor: "#E5E9F0",
-    overflow: "hidden",
+    backgroundColor: '#E5E9F0',
+    overflow: 'hidden',
     padding: 12,
-    justifyContent: "space-between",
-    position: "relative",
+    justifyContent: 'space-between',
+    position: 'relative',
   },
   gridRow: {
-    flexDirection: "row",
+    flexDirection: 'row',
     gap: 12,
   },
   block: {
     flex: 1,
     height: 68,
-    backgroundColor: "#F3F5F8",
+    backgroundColor: '#F3F5F8',
     borderRadius: 8,
   },
   blockTall: {
     flex: 1.2,
     height: 105,
-    backgroundColor: "#F3F5F8",
+    backgroundColor: '#F3F5F8',
     borderRadius: 8,
   },
   greenZone: {
     flex: 1.4,
     height: 105,
-    backgroundColor: "#DCEAD8",
+    backgroundColor: '#DCEAD8',
     borderRadius: 12,
   },
   routeHorizontal: {
-    position: "absolute",
+    position: 'absolute',
     bottom: 42,
     left: 24,
     width: 115,
@@ -170,7 +152,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.marine,
   },
   routeVertical: {
-    position: "absolute",
+    position: 'absolute',
     top: 46,
     right: 68,
     width: 4,
@@ -178,35 +160,35 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.marine,
   },
   outerCircle: {
-    position: "absolute",
+    position: 'absolute',
     top: 38,
     right: 42,
     width: 96,
     height: 96,
     borderRadius: 48,
-    backgroundColor: "rgba(255, 184, 28, 0.20)",
-    alignItems: "center",
-    justifyContent: "center",
+    backgroundColor: 'rgba(255, 184, 28, 0.20)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   innerCircle: {
     width: 68,
     height: 68,
     borderRadius: 34,
-    backgroundColor: "rgba(255, 184, 28, 0.35)",
-    alignItems: "center",
-    justifyContent: "center",
+    backgroundColor: 'rgba(255, 184, 28, 0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   pinCircle: {
     width: 42,
     height: 42,
     borderRadius: 21,
     backgroundColor: COLORS.ambre,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   title: {
     fontSize: 26,
-    fontWeight: "800",
+    fontWeight: '800',
     color: COLORS.marine,
     marginTop: 18,
   },
@@ -221,8 +203,8 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   benefitItem: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 14,
   },
   iconCircle: {
@@ -230,13 +212,13 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 20,
     backgroundColor: COLORS.ambreClair,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   benefitText: {
     flex: 1,
     fontSize: 15,
-    fontWeight: "600",
+    fontWeight: '600',
     color: COLORS.marine,
   },
   bottomActions: {
@@ -246,25 +228,25 @@ const styles = StyleSheet.create({
     height: METRICS.buttonHeight,
     backgroundColor: COLORS.ambre,
     borderRadius: METRICS.radiusButton,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: 8,
   },
   primaryButtonText: {
     fontSize: 16,
-    fontWeight: "800",
+    fontWeight: '800',
     color: COLORS.marine,
   },
   laterButton: {
     minHeight: METRICS.minTouch,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
     marginTop: 8,
   },
   laterText: {
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: '700',
     color: COLORS.marine,
   },
 });

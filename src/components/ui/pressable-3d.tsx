@@ -67,13 +67,23 @@ export function Pressable3D({
   );
 }
 
+/**
+ * Vibration courte. Le retour haptique est un bonus : s'il n'est pas disponible
+ * (module natif absent du build, appareil sans vibreur…), on l'ignore sans erreur.
+ */
 export function triggerHaptic(kind: Pressable3DProps['haptic']) {
   if (Platform.OS === 'web' || kind === 'none') return;
-  if (kind === 'success') {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  } else {
-    Haptics.impactAsync(
-      kind === 'medium' ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light
-    );
+  try {
+    const result =
+      kind === 'success'
+        ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+        : Haptics.impactAsync(
+            kind === 'medium'
+              ? Haptics.ImpactFeedbackStyle.Medium
+              : Haptics.ImpactFeedbackStyle.Light
+          );
+    result.catch(() => {});
+  } catch {
+    // Module natif indisponible : pas de vibration.
   }
 }

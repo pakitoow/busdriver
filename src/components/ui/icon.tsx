@@ -17,5 +17,7 @@ type IconProps = {
  * Browse names at https://icons.expo.fyi (filter: Feather).
  */
 export function Icon({ name, size = 22, color = colors.marine }: IconProps) {
-  return <Feather name={name} size={size} color={color} />;
+  // RN 0.88: ColorValue may be null or a processed (numeric) color, which Feather doesn't accept.
+  const featherColor = color == null || typeof color === 'number' ? undefined : color;
+  return <Feather name={name} size={size} color={featherColor} />;
 }

@@ -1,6 +1,6 @@
 # BusDriver
 
-L'application mobile des chauffeurs de bus (Expo SDK 57 · React Native · Expo Router · TypeScript).
+L'application mobile des chauffeurs de bus (Expo SDK 58 · React Native · Expo Router · TypeScript).
 
 Maquettes et guide de style : [`docs/design/busdriver-maquettes.pdf`](docs/design/busdriver-maquettes.pdf)
 
@@ -41,7 +41,7 @@ dans `.env.local` (obligatoire pour un build EAS).
 | `npm run format` | reformate `src/` |
 | `npm run doctor` | diagnostique les dépendances Expo |
 
-Ajouter une dépendance : **toujours** `npx expo install <paquet>` (jamais `npm install <paquet>`), pour avoir la version compatible SDK 57.
+Ajouter une dépendance : **toujours** `npx expo install <paquet>` (jamais `npm install <paquet>`), pour avoir la version compatible SDK 58.
 
 ## Structure
 

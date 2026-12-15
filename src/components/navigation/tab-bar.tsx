@@ -12,7 +12,7 @@ type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>
  * Custom bottom bar matching the mockups: amber pill behind the active icon,
  * bold active label, red count badge (set `tabBarBadge` in the screen options).
  */
-export function TabBar({ state, descriptors, navigation }: TabBarProps) {
+export function TabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -25,13 +25,13 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
         const badge = options.tabBarBadge;
 
         const onPress = () => {
-          const event = navigation.emit({
+          const event = emitter.emit({
             type: 'tabPress',
             target: route.key,
             canPreventDefault: true,
           });
           if (!focused && !event.defaultPrevented) {
-            navigation.navigate(route.name, route.params);
+            navigateToTab(route.key);
           }
         };
 

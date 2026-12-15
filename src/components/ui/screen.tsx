@@ -1,6 +1,7 @@
 import {
   Children,
   isValidElement,
+  useCallback,
   useRef,
   useState,
   type ComponentRef,
@@ -17,9 +18,15 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated';
 import { BlurTargetView } from 'expo-blur';
+import { useFocusEffect } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import {
+  setTabBarHidden,
+  useHideTabBarOnScroll,
+  useTabBar,
+} from '@/components/navigation/tab-bar-context';
 import { colors, layout, spacing } from '@/constants/theme';
 
 import { HeaderBlur } from './header-blur';
@@ -94,8 +101,21 @@ export function Screen({
   const safeEdges = topInset > 0 ? edges.filter((edge) => edge !== 'top') : edges;
   const [compactVisible, setCompactVisible] = useState(false);
 
+  // Inside the tabs: the floating glass bar blurs this screen and hides on scroll.
+  const tabBar = useTabBar();
+  const tabBarSpace = tabBar?.height ?? 0;
+  const hideTabBarOnScroll = useHideTabBarOnScroll();
+  useFocusEffect(
+    useCallback(() => {
+      if (!tabBar || !scroll) return;
+      tabBar.setBlurTarget(blurTarget);
+      setTabBarHidden(tabBar, false);
+    }, [tabBar, scroll])
+  );
+
   const onScroll = useAnimatedScrollHandler((e) => {
     scrollY.value = e.contentOffset.y;
+    hideTabBarOnScroll(e.contentOffset.y);
   });
 
   // Only the compact bar's touchability lives in React state, flipped once per crossing.
@@ -169,7 +189,10 @@ export function Screen({
               scrollEventThrottle={16}
               contentContainerStyle={[
                 styles.content,
-                { paddingTop: styles.content.paddingVertical + topInset },
+                {
+                  paddingTop: styles.content.paddingVertical + topInset,
+                  paddingBottom: styles.content.paddingVertical + tabBarSpace,
+                },
                 contentStyle,
               ]}
               scrollIndicatorInsets={{ top: topInset }}

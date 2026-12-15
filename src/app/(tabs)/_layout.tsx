@@ -1,13 +1,16 @@
 import { Tabs } from 'expo-router';
 
 import { TabBar } from '@/components/navigation/tab-bar';
+import { TabBarProvider } from '@/components/navigation/tab-bar-context';
 import { Icon } from '@/components/ui';
 import { UnreadProvider, useUnread } from '@/providers/unread-provider';
 
 export default function TabsLayout() {
   return (
     <UnreadProvider>
-      <TabsNavigator />
+      <TabBarProvider>
+        <TabsNavigator />
+      </TabBarProvider>
     </UnreadProvider>
   );
 }

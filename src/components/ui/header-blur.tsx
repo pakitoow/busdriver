@@ -6,28 +6,38 @@ import { colors } from '@/constants/theme';
 
 type HeaderBlurProps = {
   /**
-   * The <BlurTargetView> holding the content that scrolls under the header.
+   * The <BlurTargetView> holding the content that passes under the bar.
    * Android blurs only that view; iOS and web blur whatever is behind.
+   * Without a target, only the translucent veil is drawn.
    */
-  target: RefObject<ComponentRef<typeof View> | null>;
+  target: RefObject<ComponentRef<typeof View> | null> | null;
   tint?: 'light' | 'dark';
+  /** Translucent colour laid over the blur (defaults to the screen background). */
+  veil?: string;
 };
 
 /**
- * Frosted-glass background for a header, filling its parent.
- * Fade the parent's opacity in when the content starts scrolling under it.
+ * Frosted-glass background for a header or the tab bar, filling its parent.
+ * Fade the parent's opacity in when content starts passing under it.
  */
-export function HeaderBlur({ target, tint = 'light' }: HeaderBlurProps) {
+export function HeaderBlur({ target, tint = 'light', veil }: HeaderBlurProps) {
   return (
     <>
-      <BlurView
-        blurTarget={target}
-        blurMethod="dimezisBlurViewSdk31Plus"
-        tint={tint}
-        intensity={tint === 'dark' ? 50 : 70}
-        style={StyleSheet.absoluteFill}
+      {target && (
+        <BlurView
+          blurTarget={target}
+          blurMethod="dimezisBlurViewSdk31Plus"
+          tint={tint}
+          intensity={tint === 'dark' ? 50 : 70}
+          style={StyleSheet.absoluteFill}
+        />
+      )}
+      <View
+        style={[
+          StyleSheet.absoluteFill,
+          veil ? { backgroundColor: veil } : tint === 'light' ? styles.light : styles.dark,
+        ]}
       />
-      <View style={[StyleSheet.absoluteFill, tint === 'light' ? styles.light : styles.dark]} />
     </>
   );
 }

@@ -1,6 +1,6 @@
 import type { Tabs } from 'expo-router';
 import { useEffect, type ComponentProps, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -12,9 +12,12 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/ui';
+import { HeaderBlur } from '@/components/ui/header-blur';
 import { springs } from '@/components/ui/motion';
 import { triggerHaptic } from '@/components/ui/pressable-3d';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
+
+import { setTabBarHidden, useTabBar } from './tab-bar-context';
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
@@ -22,12 +25,53 @@ type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>
  * Custom bottom bar matching the mockups: amber pill behind the active icon,
  * bold active label, red count badge (set `tabBarBadge` in the screen options).
  * The pill grows in with a spring, the active icon lifts slightly and the badge pops.
+ *
+ * The bar floats over the screens in frosted glass (content scrolls under it)
+ * and slides away while scrolling down. On Trajet it stays solid and in place
+ * so it never covers the map's bottom sheet.
  */
 export function TabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
+  const tabBar = useTabBar();
+  const floating = state.routes[state.index]?.name !== 'trajet';
+
+  // Each tab change brings the bar back.
+  useEffect(() => {
+    setTabBarHidden(tabBar, false);
+  }, [state.index, tabBar]);
+
+  // The keyboard pushes the bar away (it would sit on top of text fields).
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setTabBarHidden(tabBar, true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setTabBarHidden(tabBar, false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [tabBar]);
+
+  const hidden = tabBar?.hidden;
+  const height = tabBar?.height ?? 0;
+  // Computed on the JS side: worklets can't call plain functions such as spacing().
+  const slideDistance = height + spacing(1);
+  const slideStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: (hidden?.value ?? 0) * slideDistance }],
+  }));
 
   return (
-    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, spacing(1.5)) }]}>
+    <Animated.View
+      onLayout={(e) => tabBar?.setHeight(e.nativeEvent.layout.height)}
+      style={[
+        styles.bar,
+        floating && styles.floating,
+        { paddingBottom: Math.max(insets.bottom, spacing(1.5)) },
+        floating && slideStyle,
+      ]}>
+      {floating ? (
+        <HeaderBlur target={tabBar?.blurTarget ?? null} veil={`${colors.blanc}B3`} />
+      ) : (
+        <View style={[StyleSheet.absoluteFill, styles.solid]} />
+      )}
       {state.routes.map((route, index) => {
         const { options } = descriptors[route.key];
         const focused = state.index === index;
@@ -66,7 +110,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: TabBarPro
           </Pressable>
         );
       })}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -115,11 +159,13 @@ function TabIcon({
 const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
-    backgroundColor: colors.blanc,
+    overflow: 'hidden',
     borderTopWidth: 1,
     borderTopColor: colors.bordure,
     paddingTop: spacing(1),
   },
+  floating: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  solid: { backgroundColor: colors.blanc },
   item: { flex: 1, alignItems: 'center', gap: spacing(0.5) },
   iconPill: {
     width: 64,

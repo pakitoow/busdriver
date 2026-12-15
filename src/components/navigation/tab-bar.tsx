@@ -1,9 +1,19 @@
 import type { Tabs } from 'expo-router';
-import type { ComponentProps } from 'react';
+import { useEffect, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, {
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  ZoomIn,
+  ZoomOut,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/ui';
+import { springs } from '@/components/ui/motion';
+import { triggerHaptic } from '@/components/ui/pressable-3d';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
@@ -11,6 +21,7 @@ type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>
 /**
  * Custom bottom bar matching the mockups: amber pill behind the active icon,
  * bold active label, red count badge (set `tabBarBadge` in the screen options).
+ * The pill grows in with a spring, the active icon lifts slightly and the badge pops.
  */
 export function TabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
@@ -31,6 +42,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: TabBarPro
             canPreventDefault: true,
           });
           if (!focused && !event.defaultPrevented) {
+            triggerHaptic('light');
             navigateToTab(route.key);
           }
         };
@@ -43,16 +55,9 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: TabBarPro
             accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
             onPress={onPress}
             style={styles.item}>
-            <View style={[styles.iconPill, focused && styles.iconPillActive]}>
+            <TabIcon focused={focused} badge={badge}>
               {options.tabBarIcon?.({ focused, color, size: 24 })}
-              {badge !== undefined && (
-                <View style={styles.badge}>
-                  <Text variant="caption" color="blanc" style={styles.badgeText}>
-                    {String(badge)}
-                  </Text>
-                </View>
-              )}
-            </View>
+            </TabIcon>
             <Text
               variant="small"
               style={{ color, fontFamily: focused ? fonts.extraBold : fonts.medium }}>
@@ -61,6 +66,48 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: TabBarPro
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+function TabIcon({
+  focused,
+  badge,
+  children,
+}: {
+  focused: boolean;
+  badge: string | number | undefined;
+  children: ReactNode;
+}) {
+  const progress = useSharedValue(focused ? 1 : 0);
+
+  useEffect(() => {
+    progress.set(withSpring(focused ? 1 : 0, springs.gentle));
+  }, [focused, progress]);
+
+  const pillStyle = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [{ scaleX: interpolate(progress.value, [0, 1], [0.4, 1]) }],
+  }));
+  const iconStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: interpolate(progress.value, [0, 1], [0, -1.5]) }],
+  }));
+
+  return (
+    <View style={styles.iconPill}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.pillBackground, pillStyle]} />
+      <Animated.View style={iconStyle}>{children}</Animated.View>
+      {badge !== undefined && (
+        <Animated.View
+          key={String(badge)}
+          entering={ZoomIn.springify().damping(12)}
+          exiting={ZoomOut.duration(120)}
+          style={styles.badge}>
+          <Text variant="caption" color="blanc" style={styles.badgeText}>
+            {String(badge)}
+          </Text>
+        </Animated.View>
+      )}
     </View>
   );
 }
@@ -81,7 +128,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconPillActive: { backgroundColor: colors.ambreFond },
+  pillBackground: { borderRadius: radius.full, backgroundColor: colors.ambreFond },
   badge: {
     position: 'absolute',
     top: -4,

@@ -56,24 +56,32 @@ function RootNavigator() {
   if (isRestoring) return null;
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.fond } }}>
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.fond },
+        animation: 'ios_from_right',
+      }}>
       <Stack.Protected guard={!isLoggedIn}>
-        <Stack.Screen name="login" />
+        <Stack.Screen name="login" options={{ animation: 'fade' }} />
       </Stack.Protected>
 
       <Stack.Protected guard={isLoggedIn && !locationPromptDone}>
-        <Stack.Screen name="location-permission" />
+        <Stack.Screen name="location-permission" options={{ animation: 'fade' }} />
       </Stack.Protected>
 
       <Stack.Protected guard={isLoggedIn && locationPromptDone}>
-        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
         <Stack.Screen name="service/[id]" />
         <Stack.Screen name="vehicle-check" />
         <Stack.Screen
           name="fin-service"
           options={{ animation: 'slide_from_bottom', gestureEnabled: false }}
         />
-        <Stack.Screen name="incident-report" options={{ presentation: 'modal' }} />
+        <Stack.Screen
+          name="incident-report"
+          options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+        />
       </Stack.Protected>
     </Stack>
   );

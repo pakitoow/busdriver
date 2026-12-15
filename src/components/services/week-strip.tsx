@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { colors, radius, spacing } from '@/constants/theme';
 import { addDays, formatLongDate, formatShortDay, toDayKey } from '@/utils/format';
 
@@ -23,8 +24,11 @@ export function WeekStrip({ monday, selected, busyDays, onSelect }: WeekStripPro
         const isSelected = key === selected;
         const busy = busyDays.has(key);
         return (
-          <Pressable
+          <PressableScale
             key={key}
+            haptic="light"
+            scaleTo={0.92}
+            containerStyle={styles.cell}
             accessibilityRole="tab"
             accessibilityState={{ selected: isSelected }}
             accessibilityLabel={`${formatLongDate(day)}${busy ? ', services prévus' : ', repos'}`}
@@ -42,7 +46,7 @@ export function WeekStrip({ monday, selected, busyDays, onSelect }: WeekStripPro
                 busy && { backgroundColor: isSelected ? colors.ambre : colors.marine },
               ]}
             />
-          </Pressable>
+          </PressableScale>
         );
       })}
     </View>
@@ -51,8 +55,8 @@ export function WeekStrip({ monday, selected, busyDays, onSelect }: WeekStripPro
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing(0.75) },
+  cell: { flex: 1 },
   day: {
-    flex: 1,
     alignItems: 'center',
     gap: spacing(0.25),
     paddingVertical: spacing(1),

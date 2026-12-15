@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 
 import { ServiceChips, StopTimeline } from '@/components/trip/stop-timeline';
-import { Button, ErrorView, LoadingView, Screen, ScreenHeader } from '@/components/ui';
+import { Button, ErrorView, LoadingView, Screen } from '@/components/ui';
 import { useApi } from '@/hooks/use-api';
 import { useStartService } from '@/hooks/use-start-service';
 import * as api from '@/services/api';
@@ -32,16 +32,14 @@ export default function ServiceDetailScreen() {
             onPress={() => start(service)}
           />
         ) : undefined
-      }>
-      <ScreenHeader
-        title={service ? `Ligne ${service.line} · vers ${service.to}` : 'Service'}
-        subtitle={
-          service
-            ? `${formatLongDate(service.departureAt)} · ${formatTime(service.departureAt)} – ${formatTime(service.arrivalAt)}`
-            : undefined
-        }
-        showBack
-      />
+      }
+      title={service ? `Ligne ${service.line} · vers ${service.to}` : 'Service'}
+      subtitle={
+        service
+          ? `${formatLongDate(service.departureAt)} · ${formatTime(service.departureAt)} – ${formatTime(service.arrivalAt)}`
+          : undefined
+      }
+      showBack>
       {loading && <LoadingView />}
       {!data && error && <ErrorView message={error} onRetry={reload} />}
       {data && (

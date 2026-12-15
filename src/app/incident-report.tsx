@@ -5,7 +5,7 @@ import { Alert, KeyboardAvoidingView, Linking, Platform, StyleSheet, View } from
 
 import { INCIDENT_TYPE_INFO, INCIDENT_TYPE_ORDER } from '@/components/incidents/incident-types';
 import { TypeTile } from '@/components/incidents/type-tile';
-import { Button, Card, Icon, Screen, ScreenHeader, Text, TextField } from '@/components/ui';
+import { Button, Card, Icon, Screen, Text, TextField } from '@/components/ui';
 import { colors, layout, radius, spacing } from '@/constants/theme';
 import { useDriver } from '@/providers/session-provider';
 import * as api from '@/services/api';
@@ -93,13 +93,10 @@ export default function IncidentReportScreen() {
               onPress={() => Linking.openURL(`tel:${driver.depot.phone}`)}
             />
           </>
-        }>
-        <ScreenHeader
-          title="Signaler un incident"
-          subtitle="Le dépôt reçoit votre alerte avec votre position GPS."
-          showBack
-        />
-
+        }
+        title="Signaler un incident"
+        subtitle="Le dépôt reçoit votre alerte avec votre position GPS."
+        showBack>
         <View style={styles.section}>
           <Text variant="label">Type d’incident</Text>
           <View style={styles.grid}>

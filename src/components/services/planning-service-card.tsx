@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { LineBadge, Pill, Text } from '@/components/ui';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { colors, radius, spacing } from '@/constants/theme';
 import type { Service } from '@/types/models';
 import { formatTime } from '@/utils/format';
@@ -15,11 +16,11 @@ export function PlanningServiceCard({
 }) {
   const hours = `${formatTime(service.departureAt)} – ${formatTime(service.arrivalAt)}`;
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={`${hours}, ligne ${service.line}, ${service.from} vers ${service.to}`}
       onPress={onPress}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+      style={styles.card}>
       <LineBadge line={service.line} />
       <View style={styles.flex}>
         <Text variant="figure">{hours}</Text>
@@ -32,7 +33,7 @@ export function PlanningServiceCard({
       </View>
       {service.status === 'done' && <Pill tone="success" label="Terminé" />}
       {service.status === 'in_progress' && <Pill tone="warning" label="En cours" />}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -47,6 +48,5 @@ const styles = StyleSheet.create({
     borderColor: colors.bordure,
     borderRadius: radius.lg,
   },
-  pressed: { opacity: 0.8 },
   flex: { flex: 1, gap: spacing(0.25) },
 });

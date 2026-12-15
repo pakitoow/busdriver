@@ -8,11 +8,13 @@ import {
   Platform,
   StyleSheet,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { ChatHeader } from '@/components/messages/chat-header';
 import { DaySeparator, MessageBubble } from '@/components/messages/message-bubble';
 import { MessageComposer } from '@/components/messages/message-composer';
 import { Screen, Text } from '@/components/ui';
+import { enterFade, enterUp } from '@/components/ui/motion';
 import { colors, spacing } from '@/constants/theme';
 import { useDriver } from '@/providers/session-provider';
 import * as api from '@/services/api';
@@ -87,15 +89,20 @@ export default function MessagesScreen() {
             keyExtractor={(item) => (item.kind === 'day' ? item.id : item.message.id)}
             contentContainerStyle={styles.list}
             style={styles.flex}
-            renderItem={({ item }) =>
+            renderItem={({ item, index }) =>
               item.kind === 'day' ? (
-                <DaySeparator label={item.label} />
+                <Animated.View entering={enterFade}>
+                  <DaySeparator label={item.label} />
+                </Animated.View>
               ) : (
-                <MessageBubble
-                  message={item.message}
-                  incident={incidents.find((i) => i.id === item.message.incidentId)}
-                  onOpenIncident={() => router.push('/profil/signalements')}
-                />
+                // Newest messages are at index 0 (inverted list): they rise in first.
+                <Animated.View entering={enterUp(index)}>
+                  <MessageBubble
+                    message={item.message}
+                    incident={incidents.find((i) => i.id === item.message.incidentId)}
+                    onOpenIncident={() => router.push('/profil/signalements')}
+                  />
+                </Animated.View>
               )
             }
           />

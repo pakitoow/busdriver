@@ -1,18 +1,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { PlanningServiceCard } from '@/components/services/planning-service-card';
 import { WeekStrip } from '@/components/services/week-strip';
-import {
-  EmptyView,
-  ErrorView,
-  LoadingView,
-  RoundIconButton,
-  Screen,
-  ScreenHeader,
-  Text,
-} from '@/components/ui';
+import { EmptyView, ErrorView, LoadingView, RoundIconButton, Screen, Text } from '@/components/ui';
+import { enterFade, enterUp, exitFade, layoutGlide } from '@/components/ui/motion';
 import { spacing } from '@/constants/theme';
 import { useApi } from '@/hooks/use-api';
 import * as api from '@/services/api';
@@ -50,26 +44,26 @@ export default function PlanningScreen() {
     setSelected(toDayKey(addDays(fromDayKey(selected), weeks * 7)));
 
   return (
-    <Screen edges={['top']} onRefresh={reload} refreshing={refreshing}>
-      <ScreenHeader
-        title="Planning"
-        subtitle={formatWeekRange(monday)}
-        right={
-          <View style={styles.arrows}>
-            <RoundIconButton
-              icon="chevron-left"
-              accessibilityLabel="Semaine précédente"
-              onPress={() => shiftWeek(-1)}
-            />
-            <RoundIconButton
-              icon="chevron-right"
-              accessibilityLabel="Semaine suivante"
-              onPress={() => shiftWeek(1)}
-            />
-          </View>
-        }
-      />
-
+    <Screen
+      edges={['top']}
+      onRefresh={reload}
+      refreshing={refreshing}
+      title="Planning"
+      subtitle={formatWeekRange(monday)}
+      headerRight={
+        <View style={styles.arrows}>
+          <RoundIconButton
+            icon="chevron-left"
+            accessibilityLabel="Semaine précédente"
+            onPress={() => shiftWeek(-1)}
+          />
+          <RoundIconButton
+            icon="chevron-right"
+            accessibilityLabel="Semaine suivante"
+            onPress={() => shiftWeek(1)}
+          />
+        </View>
+      }>
       <WeekStrip monday={monday} selected={selected} busyDays={busyDays} onSelect={setSelected} />
 
       {loading && <LoadingView />}
@@ -77,7 +71,7 @@ export default function PlanningScreen() {
 
       {data && (
         <View style={styles.day}>
-          <View>
+          <Animated.View key={selected} entering={enterFade}>
             <Text variant="cardTitle">{formatLongDate(fromDayKey(selected))}</Text>
             {dayServices.length > 0 && (
               <Text color="texteSecondaire">
@@ -85,19 +79,26 @@ export default function PlanningScreen() {
                 {formatDuration(drivingMinutes)} de conduite
               </Text>
             )}
-          </View>
+          </Animated.View>
 
           {dayServices.length === 0 ? (
-            <EmptyView icon="coffee" title="Repos" message="Aucun service prévu ce jour-là." />
+            <Animated.View key={`rest-${selected}`} entering={enterUp(1)} exiting={exitFade}>
+              <EmptyView icon="coffee" title="Repos" message="Aucun service prévu ce jour-là." />
+            </Animated.View>
           ) : (
-            dayServices.map((service) => (
-              <PlanningServiceCard
+            dayServices.map((service, index) => (
+              <Animated.View
                 key={service.id}
-                service={service}
-                onPress={() =>
-                  router.push({ pathname: '/service/[id]', params: { id: service.id } })
-                }
-              />
+                entering={enterUp(index + 1)}
+                exiting={exitFade}
+                layout={layoutGlide}>
+                <PlanningServiceCard
+                  service={service}
+                  onPress={() =>
+                    router.push({ pathname: '/service/[id]', params: { id: service.id } })
+                  }
+                />
+              </Animated.View>
             ))
           )}
         </View>

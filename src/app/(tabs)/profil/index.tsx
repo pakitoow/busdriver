@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { BlurTargetView } from 'expo-blur';
-import { useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import { Platform, RefreshControl, StyleSheet, Switch, View } from 'react-native';
 import Animated, {
   Extrapolation,
@@ -11,6 +11,11 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import {
+  setTabBarHidden,
+  useHideTabBarOnScroll,
+  useTabBar,
+} from '@/components/navigation/tab-bar-context';
 import { SettingsRow, SettingsValue } from '@/components/profile/settings-row';
 import { Avatar, Card, ErrorView, LoadingView, Pill, Text } from '@/components/ui';
 import { HeaderBlur } from '@/components/ui/header-blur';
@@ -37,8 +42,10 @@ export default function ProfilScreen() {
   // Header motion: the avatar shrinks and the subtitle dims as the list scrolls.
   // Transforms and opacity only: the header keeps its height, so the scroll range never changes.
   const scrollY = useSharedValue(0);
+  const hideTabBarOnScroll = useHideTabBarOnScroll();
   const onScroll = useAnimatedScrollHandler((e) => {
     scrollY.value = e.contentOffset.y;
+    hideTabBarOnScroll(e.contentOffset.y);
   });
   const avatarStyle = useAnimatedStyle(() => ({
     transform: [{ scale: interpolate(scrollY.value, [0, 80], [1, 0.85], Extrapolation.CLAMP) }],
@@ -49,6 +56,15 @@ export default function ProfilScreen() {
   }));
   const blurTarget = useRef<ComponentRef<typeof View>>(null);
   const [headerHeight, setHeaderHeight] = useState(0);
+
+  // The floating tab bar blurs this list while Profil is focused.
+  const tabBar = useTabBar();
+  useFocusEffect(
+    useCallback(() => {
+      tabBar?.setBlurTarget(blurTarget);
+      setTabBarHidden(tabBar, false);
+    }, [tabBar])
+  );
 
   const subtitleStyle = useAnimatedStyle(() => ({
     opacity: interpolate(scrollY.value, [0, 60], [1, 0.6], Extrapolation.CLAMP),
@@ -96,7 +112,13 @@ export default function ProfilScreen() {
         <Animated.ScrollView
           onScroll={onScroll}
           scrollEventThrottle={16}
-          contentContainerStyle={[styles.content, { paddingTop: headerHeight + spacing(2.5) }]}
+          contentContainerStyle={[
+            styles.content,
+            {
+              paddingTop: headerHeight + spacing(2.5),
+              paddingBottom: (tabBar?.height ?? 0) + spacing(2.5),
+            },
+          ]}
           scrollIndicatorInsets={{ top: headerHeight }}
           refreshControl={
             <RefreshControl
